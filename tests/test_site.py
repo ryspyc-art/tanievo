@@ -43,8 +43,10 @@ class SiteIntegrityTests(unittest.TestCase):
                     "favoritesCount", "resultCount", "emptyState", "copyPromoText",
                     "shareFeedback", "year"}
         self.assertTrue(required.issubset(set(self.parser.ids)))
-        # The old search panel was intentionally removed; category tiles jump directly to the product grid.
-        self.assertNotIn("searchInput", self.parser.ids)
+        # The catalog search controls must exist and remain connected to the UI.
+        self.assertIn("searchInput", self.parser.ids)
+        self.assertIn("searchGo", self.parser.ids)
+        self.assertIn("clearSearch", self.parser.ids)
         self.assertIn('id="productGrid"', self.html)
 
     def test_comparison_navigation_points_to_comparison_hub(self):
