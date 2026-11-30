@@ -927,8 +927,10 @@ if(search)search.addEventListener("input",()=>{
 });
 const searchGo = document.getElementById("searchGo");
 if(searchGo&&search)searchGo.addEventListener("click",()=>{
+  search.dispatchEvent(new Event("input",{bubbles:true}));
   render();
-  document.getElementById("oferty")?.scrollIntoView({behavior:"smooth",block:"start"});
+  const results=document.getElementById("productGrid");
+  if(results)results.scrollIntoView({behavior:"smooth",block:"start"});
 });
 if(search)search.addEventListener("keydown",event=>{
   if(event.key==="Enter"){
