@@ -264,6 +264,17 @@ products.push({
   productUrl: "https://click.webeh1.com/go/00e5aba9eb",
   linkType: "affiliate"
 });
+// Partner afiliacyjny Mediasklep24 — sprzęt medyczny i rehabilitacyjny.
+products.push({
+  id: "tanievo-mediasklep24-001",
+  name: "Mediasklep24 — sprzęt medyczny i rehabilitacyjny",
+  category: "Zdrowie",
+  store: "Mediasklep24 · webePartners",
+  icon: "🩺",
+  productUrl: "https://webep1.com/go/18f73ef7f2",
+  linkType: "affiliate"
+});
+
 
 
 // Zweryfikowane zdjęcia produktów — przypisujemy tylko do zgodnych modeli.
