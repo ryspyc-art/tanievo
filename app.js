@@ -809,14 +809,15 @@ function comparisonPanel(product) {
 function render() {
   let list = products.filter(product => {
     const matchesCategory = category === "Wszystkie" || (activeCategoryMatches ? activeCategoryMatches.includes(normalizeCategory(product.category)) : product.category === category);
-    const matchesSearch = !search || (product.name + " " + product.category).toLocaleLowerCase("pl").includes(search.value.trim().toLocaleLowerCase("pl"));
+    const searchText = (product.name + " " + product.category + " " + (product.store || "") + " " + (product.merchant || "") + " " + (product.id || "")).toLocaleLowerCase("pl");
+    const matchesSearch = !search || searchText.includes(search.value.trim().toLocaleLowerCase("pl"));
     const matchesFavorites = !favoritesOnly || favorites.includes(String(product.id));
     // Search-only discovery entries stay out of the default "All" view.
     const hasProductUrl = typeof product.productUrl === "string" && product.productUrl.trim().length > 0;
     // Entries without a product destination are not treated as real offers; hide them from category browsing too.
     const isSearchOnly = product.linkType === "search" || !hasProductUrl;
     const hasImage = typeof product.image === "string" && product.image.trim().length > 0 && safeImage(product.image);
-    const matchesOfferType = !isSearchOnly && hasImage;
+    const matchesOfferType = !isSearchOnly && (hasImage || (search && search.value.trim().length > 0));
     return matchesCategory && matchesSearch && matchesFavorites && matchesOfferType;
   });
 
@@ -923,6 +924,18 @@ document.addEventListener("click", async event => {
 if(search)search.addEventListener("input",()=>{
   if(catalogManifest&&category==="Wszystkie"&&search.value.trim().length>=2){const status=document.getElementById("catalogStatus");if(status)status.textContent="Wybierz kategorię, aby przeszukać jej pełny katalog bez pobierania wszystkich 165 tys. ofert.";}
   render();
+});
+const searchGo = document.getElementById("searchGo");
+if(searchGo&&search)searchGo.addEventListener("click",()=>{
+  render();
+  document.getElementById("oferty")?.scrollIntoView({behavior:"smooth",block:"start"});
+});
+if(search)search.addEventListener("keydown",event=>{
+  if(event.key==="Enter"){
+    event.preventDefault();
+    render();
+    document.getElementById("oferty")?.scrollIntoView({behavior:"smooth",block:"start"});
+  }
 });
 sort.addEventListener("change", render);
 favoritesToggle.addEventListener("click", () => {
