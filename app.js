@@ -921,22 +921,56 @@ document.addEventListener("click", async event => {
   if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
 }, true);
 
-if(search)search.addEventListener("input",()=>{
-  if(catalogManifest&&category==="Wszystkie"&&search.value.trim().length>=2){const status=document.getElementById("catalogStatus");if(status)status.textContent="Wybierz kategorię, aby przeszukać jej pełny katalog bez pobierania wszystkich 165 tys. ofert.";}
-  render();
-});
-const searchGo = document.getElementById("searchGo");
-if(searchGo&&search)searchGo.addEventListener("click",()=>{
-  search.dispatchEvent(new Event("input",{bubbles:true}));
+function runCatalogSearch(){
+  const query=search?.value.trim()||"";
+  const chips=document.getElementById("categoryChips");
+  if(chips)chips.hidden=Boolean(query);
+  if(query){
+    category="Wszystkie";
+    activeCategoryMatches=null;
+    activeLiveCategoryNames=[];
+    favoritesOnly=false;
+    if(favoritesToggle)favoritesToggle.setAttribute("aria-pressed","false");
+  }
   render();
   const results=document.getElementById("productGrid");
-  if(results)results.scrollIntoView({behavior:"smooth",block:"start"});
+  const empty=document.getElementById("emptyState");
+  if(query&&empty&&results&&results.children.length===0){
+    const ceneoUrl="https://www.ceneo.pl/;szukaj-"+encodeURIComponent(query);
+    const message=empty.querySelector("p");
+    if(message)message.textContent="Brak pasujących ofert w naszym katalogu. Możesz sprawdzić wyniki wyszukiwania w Ceneo.";
+    let external=empty.querySelector("#externalCatalogSearch");
+    if(!external){
+      external=document.createElement("a");
+      external.id="externalCatalogSearch";
+      external.className="secondary-btn";
+      external.target="_blank";
+      external.rel="nofollow noopener noreferrer";
+      external.textContent="Szukaj w Ceneo ↗";
+      empty.appendChild(external);
+    }
+    external.href=ceneoUrl;
+    external.hidden=false;
+  }else{
+    const external=document.getElementById("externalCatalogSearch");
+    if(external)external.hidden=true;
+  }
+}
+if(search)search.addEventListener("input",()=>{
+  const chips=document.getElementById("categoryChips");
+  if(chips)chips.hidden=Boolean(search.value.trim());
+  render();
+});
+const searchGo=document.getElementById("searchGo");
+if(searchGo&&searchGo.type==="button")searchGo.addEventListener("click",()=>{
+  runCatalogSearch();
+  document.getElementById("productGrid")?.scrollIntoView({behavior:"smooth",block:"start"});
 });
 if(search)search.addEventListener("keydown",event=>{
   if(event.key==="Enter"){
     event.preventDefault();
-    render();
-    document.getElementById("oferty")?.scrollIntoView({behavior:"smooth",block:"start"});
+    runCatalogSearch();
+    document.getElementById("productGrid")?.scrollIntoView({behavior:"smooth",block:"start"});
   }
 });
 sort.addEventListener("change", render);
@@ -948,6 +982,12 @@ favoritesToggle.addEventListener("click", () => {
 const clearSearch = document.getElementById("clearSearch");
 if (clearSearch && search) clearSearch.addEventListener("click", () => {
   if (search) search.value = "";
+  const chips=document.getElementById("categoryChips");
+  if(chips)chips.hidden=false;
+  const external=document.getElementById("externalCatalogSearch");
+  if(external)external.hidden=true;
+  const message=document.querySelector("#emptyState p");
+  if(message)message.textContent="Zmień hasło lub wybierz inną kategorię.";
   render();
   search.focus();
 });
