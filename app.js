@@ -300,6 +300,13 @@ for (const product of products) {
 // Ujednolicenie nazw kategorii: kafelki i filtry muszą wskazywać te same pozycje.
 function categoryProductIcon(category, name = "") {
   const value = String(category || "").toLocaleLowerCase("pl");
+  if (value.includes("zwierząt") || value.includes("zwierzę") || value.includes("pet")) return "🐾";
+  if (value.includes("gaming") || value.includes("gry") || value.includes("konsole") || value.includes("pady")) return "🎮";
+  if (value.includes("oprogramowanie") || value.includes("software")) return "💿";
+  if (value.includes("narzędzia")) return "🛠️";
+  if (value.includes("warsztat")) return "🧰";
+  if (value.includes("pomiary") || value.includes("diagnostyka")) return "📏";
+  if (value.includes("diy")) return "🔌";
   if (value.includes("robot") || value.includes("sprząt")) return "🤖";
   if (value.includes("smartwatch") || value.includes("zegark")) return "⌚";
   if (value.includes("ekspres") || value.includes("kaw")) return "☕";
