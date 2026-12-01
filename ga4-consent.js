@@ -20,5 +20,5 @@
     box.querySelector(".no").addEventListener("click",()=>{localStorage.setItem(KEY,"no");box.remove()});
     document.body.appendChild(box);
   }
-  if(saved==="yes")loadGA();else if(saved!=="no")showBanner();
+  const settings=document.createElement("button");settings.type="button";settings.textContent="Ustawienia analityki";settings.setAttribute("aria-label","Zmień zgodę na analitykę");settings.style.cssText="position:fixed;z-index:99998;right:12px;bottom:12px;border:1px solid #bbb;background:#fff;color:#172233;border-radius:999px;padding:8px 12px;font:13px system-ui;cursor:pointer";settings.addEventListener("click",showBanner);document.body.appendChild(settings);\n  if(saved==="yes")loadGA();else if(saved!=="no")showBanner();
 })();
