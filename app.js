@@ -493,16 +493,15 @@ function buildCategoryNavigation(){
     const matchingProducts=products.filter(product=>matches.has(categoryMatchKey(product.category)));
     const liveCount=getLiveCategoryCount([...matches]);
     const n=liveCount===null?matchingProducts.length:liveCount;
-    const imageProduct=matchingProducts.find(product=>safeImage(product.image));
     const countLabel=tile.querySelector("small");
     if(countLabel)countLabel.textContent=n+(n===1?" produkt":n<5?" produkty":" produktów");
     const isCatalogTile=Boolean(tile.closest(".category-grid"));
-    // Kafelki pokazujemy tylko wtedy, gdy mają produkty i rzeczywiste zdjęcie produktu.
-    tile.hidden=isCatalogTile && (n===0 || !imageProduct);
+    // Kategorie nie dziedziczą zdjęć z produktów: każda ma stały, tematyczny symbol.
+    tile.hidden=isCatalogTile && n===0;
     const symbol=tile.querySelector(".category-symbol");
-    if(symbol&&imageProduct){
-      symbol.innerHTML='<img src="'+escapeHTML(imageProduct.image)+'" alt="" loading="lazy" decoding="async">';
-      symbol.classList.add("category-photo");
+    if(symbol){
+      symbol.classList.remove("category-photo");
+      symbol.replaceChildren(document.createTextNode(categoryProductIcon(tile.dataset.categoryJump || key)));
     }
     tile.setAttribute("aria-label",key+": "+(countLabel?.textContent || (n+" produktów")));
     tile.dataset.productCount=String(n);
