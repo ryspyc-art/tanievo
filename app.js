@@ -839,7 +839,7 @@ function render() {
     return `<article class="product-card">
       <div class="product-visual">
         ${Number.isFinite(product.discount) ? `<span class="discount-pill">−${product.discount}%</span>` : ""}
-        ${safeImage(product.image) ? `<img class="product-image" src="${escapeHTML(product.image)}" alt="${safeName}" data-fallback-icon="${escapeHTML(product.icon || categoryProductIcon(product.category, product.name))}" loading="lazy" decoding="async">` : `<span class="product-image-fallback" role="img" aria-label="Podgląd kategorii produktu"><span class="product-fallback-icon" aria-hidden="true">${escapeHTML(product.icon || categoryProductIcon(product.category, product.name))}</span><small>Podgląd produktu</small></span>`}
+        ${safeImage(product.image) ? `<img class="product-image" src="${escapeHTML(product.image)}" alt="${safeName}" data-fallback-icon="${escapeHTML(categoryProductIcon(product.category, product.name))}" loading="lazy" decoding="async">` : `<span class="product-image-fallback" role="img" aria-label="Podgląd kategorii produktu"><span class="product-fallback-icon" aria-hidden="true">${escapeHTML(product.icon || categoryProductIcon(product.category, product.name))}</span><small>Podgląd produktu</small></span>`}
         <button class="fav ${saved ? "saved" : ""}" data-fav="${escapeHTML(String(product.id))}" aria-label="${saved ? "Usuń z" : "Dodaj do"} ulubionych: ${safeName}" aria-pressed="${saved}">${saved ? "♥" : "♡"}</button>
       </div>
       <div class="product-category">${safeCategory}</div>
