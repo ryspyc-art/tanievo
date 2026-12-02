@@ -847,3 +847,17 @@ body{
 #searchGo{background:#101827;color:#fff;font-size:12px;font-weight:800;padding:12px 15px;white-space:nowrap}
 #searchGo span{color:var(--lime);margin-left:5px}
 @media(max-width:520px){.category-searchbox{gap:7px;margin:18px 0 20px;padding:6px 7px 6px 12px;border-radius:10px}.category-searchbox input{font-size:13px}#searchGo{padding:11px 12px;font-size:11px}}
+
+/* Tanievo mobile polish: compact category tiles, avoid tall empty grid rows */
+@media (max-width: 600px) {
+  .category-grid { grid-auto-rows: minmax(0, 1fr); align-items: stretch; }
+  .category-tile { height: 142px; min-height: 142px; max-height: 142px; padding: 12px; gap: 6px; overflow: hidden; }
+  .category-symbol { width: 36px; height: 36px; flex: 0 0 36px; font-size: 19px; }
+  .category-tile strong { font-size: 12px; line-height: 1.25; max-width: 100%; }
+  .category-tile small { font-size: 10px; }
+  .category-arrow { right: 12px; top: 12px; font-size: 15px; }
+}
+/* Product image fallback is a compact category illustration, not a repeated shopping-bag graphic */
+.product-image-fallback { min-height: 105px; }
+.product-image-fallback .product-fallback-icon { font-size: 48px; }
+.product-image-fallback small { font-size: 9px; letter-spacing: .8px; }
