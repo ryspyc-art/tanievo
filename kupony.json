@@ -2,15 +2,6 @@
   "coupons": [
     {
       "partner": "Acer",
-      "description": "Dodatkowe 10% rabatu na wybrane produkty odnowione. Kod obowiązuje 1–4 grudnia 2026; sprawdź warunki w sklepie.",
-      "code": "RFB10",
-      "starts": "2026-12-01",
-      "ends": "2026-12-04",
-      "url": "https://www.awin1.com/cread.php?awinmid=15531&awinaffid=3160164&campaign=Tanievo-Acer-Swieta-2026&clickref=&clickref2=&clickref3=&clickref4=&clickref5=&clickref6=&ued=https%3A%2F%2Fstore.acer.com%2Fpl-pl%2Foferty-specjalne%2Fpromo",
-      "verified": true
-    },
-    {
-      "partner": "Acer",
       "description": "Dodatkowy rabat do 10% w promocji MYSTERY. Obowiązuje 4–8 grudnia 2026; wysokość i zastosowanie zależą od warunków sklepu.",
       "code": "MYSTERY",
       "starts": "2026-12-04",
