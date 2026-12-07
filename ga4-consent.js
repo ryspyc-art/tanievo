@@ -66,7 +66,8 @@
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
     window.gtag("js", new Date());
-    window.gtag("config", GA_ID, { anonymize_ip: true });
+    const debugMode = new URLSearchParams(window.location.search).get("ga_debug") === "1";
+    window.gtag("config", GA_ID, { anonymize_ip: true, ...(debugMode ? { debug_mode: true } : {}) });
 
     const script = document.createElement("script");
     script.async = true;
