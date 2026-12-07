@@ -6,37 +6,33 @@
   const KEY = "tanievo_ga4_consent";
   let saved = null;
 
-  try {
-    saved = localStorage.getItem(KEY);
-  } catch (_) {
-    saved = null;
-  }
+  try { saved = localStorage.getItem(KEY); } catch (_) { saved = null; }
 
   const css = document.createElement("style");
   css.textContent = "#tanievo-consent{position:fixed;z-index:99999;left:16px;right:16px;bottom:16px;background:#172233;color:#fff;padding:18px;border-radius:16px;box-shadow:0 8px 32px #0005;font:15px/1.5 system-ui}#tanievo-consent p{margin:0 0 12px}#tanievo-consent button{border:0;border-radius:10px;padding:10px 14px;margin:4px;font-weight:700;cursor:pointer}#tanievo-consent .yes{background:#ff7b32;color:#fff}#tanievo-consent .no{background:#e8edf2;color:#172233}";
   document.head.appendChild(css);
 
   function cleanText(value, maxLength = 100) {
-    return String(value || "").replace(/\\s+/g, " ").trim().slice(0, maxLength);
+    return String(value || "").replace(/\s+/g, " ").trim().slice(0, maxLength);
   }
 
   function getClickContext(link, destination) {
-    const card = link.closest(".product-card, .comparison-store, .promo-banner, .deal-card, article, section");
+    const productCard = link.closest(".product-card");
+    const context = link.closest(".product-card, .comparison-store, .promo-banner, .deal-card, article, section");
     const productName = cleanText(
-      link.closest(".product-card")?.querySelector(".product-title-link, h3")?.textContent ||
-      link.closest(".product-card")?.querySelector("h2, h3")?.textContent ||
-      card?.querySelector("h1, h2, h3")?.textContent ||
+      productCard?.querySelector(".product-title-link, h3, h2")?.textContent ||
+      context?.querySelector("h1, h2, h3")?.textContent ||
       ""
     , 150);
 
     const storeLabel = cleanText(
-      link.closest(".product-card")?.querySelector(".store, .product-store, [data-store]")?.textContent ||
+      productCard?.querySelector(".store, .product-store, [data-store]")?.textContent ||
       link.closest(".comparison-store")?.querySelector(".comparison-store-name")?.textContent ||
       link.dataset.store ||
       ""
     , 80);
 
-    const host = destination.hostname.toLowerCase().replace(/^www\\./, "");
+    const host = destination.hostname.toLowerCase().replace(/^www\./, "");
     let merchant = storeLabel;
     let affiliateNetwork = "direct";
 
@@ -47,7 +43,7 @@
     else if (host === "ceneo.pl" || host.endsWith(".ceneo.pl")) merchant = merchant || "Ceneo";
 
     if (!merchant) {
-      const contextText = cleanText(card?.getAttribute("aria-label") || card?.querySelector("h1, h2, h3")?.textContent || "", 100);
+      const contextText = cleanText(context?.getAttribute("aria-label") || context?.querySelector("h1, h2, h3")?.textContent || "", 100);
       const knownStores = ["Acer", "MSI", "Xiaomi", "Komputronik", "MediaMarkt", "Allegro", "Lantre", "RG CAMP", "Solve24", "Marbo Sport"];
       merchant = knownStores.find(name => (contextText + " " + cleanText(link.textContent, 100)).toLowerCase().includes(name.toLowerCase())) || host;
     }
@@ -84,11 +80,7 @@
       const link = target.closest("a[href]");
       if (link) {
         let destination;
-        try {
-          destination = new URL(link.href, window.location.href);
-        } catch (_) {
-          destination = null;
-        }
+        try { destination = new URL(link.href, window.location.href); } catch (_) { destination = null; }
 
         if (destination && destination.origin !== window.location.origin) {
           const context = getClickContext(link, destination);
@@ -100,13 +92,11 @@
             product_name: context.product_name
           };
 
-          // GA4 Enhanced Measurement should also collect its standard "click" event.
-          // This explicit event provides a stable outbound-click metric for Tanievo.
           track("outbound_click", common);
 
-          const rel = (link.getAttribute("rel") || "").toLowerCase().split(/\\s+/);
+          const rel = (link.getAttribute("rel") || "").toLowerCase().split(/\s+/);
           const isAffiliate = rel.includes("sponsored") ||
-            /(^|\\.)awin1\\.com$|(^|\\.)webep1\\.com$|(^|\\.)tmlead\\.pl$/.test(destination.hostname.toLowerCase());
+            /(^|\.)awin1\.com$|(^|\.)webep1\.com$|(^|\.)tmlead\.pl$/.test(destination.hostname.toLowerCase());
 
           if (isAffiliate) {
             track("affiliate_click", {
@@ -120,9 +110,7 @@
       const button = target.closest("button");
       if (button) {
         const label = cleanText(button.innerText || button.getAttribute("aria-label") || "");
-        if (/kopiuj|copy/i.test(label)) {
-          track("coupon_copy", { button_text: label });
-        }
+        if (/kopiuj|copy/i.test(label)) track("coupon_copy", { button_text: label });
       }
     });
   }
