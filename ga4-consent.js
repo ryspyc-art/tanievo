@@ -36,10 +36,15 @@
     let merchant = storeLabel;
     let affiliateNetwork = "direct";
 
-    if (host.includes("awin1.com")) affiliateNetwork = "awin";
-    else if (host.includes("webep1.com")) affiliateNetwork = "weben";
-    else if (host.includes("tmlead.pl")) affiliateNetwork = "tmlead";
-    else if (host.includes("amazon.")) { merchant = merchant || "Amazon"; affiliateNetwork = "amazon"; }
+    if (host === "awin1.com" || host.endsWith(".awin1.com")) affiliateNetwork = "awin";
+    else if (host === "webep1.com" || host.endsWith(".webep1.com") ||
+      host === "click.webeh1.com" || host.endsWith(".webeh1.com")) affiliateNetwork = "webe";
+    else if (host === "tmlead.pl" || host.endsWith(".tmlead.pl")) affiliateNetwork = "tmlead";
+    else if ((host === "amazon.pl" || host.endsWith(".amazon.pl")) &&
+      destination.searchParams.get("tag") === "tanievo-21") {
+      merchant = merchant || "Amazon";
+      affiliateNetwork = "amazon";
+    }
     else if (host === "ceneo.pl" || host.endsWith(".ceneo.pl")) {
       merchant = merchant || "Ceneo";
       const tracking = new URLSearchParams(destination.hash.replace(/^#/, ""));

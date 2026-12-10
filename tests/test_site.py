@@ -181,11 +181,14 @@ class SiteIntegrityTests(unittest.TestCase):
             with self.subTest(mapping=mapping):
                 self.assertIn(mapping, self.app)
 
-    def test_awin_catalog_deduplicates_by_ean_and_keeps_distinct_variants(self):
-        self.assertIn('const key=ean?"ean:"+ean:"id:"+id;', self.app)
+    def test_awin_catalog_deduplicates_by_ean_or_product_fingerprint(self):
+        self.assertIn('function liveProductFingerprint(item)', self.app)
+        self.assertIn('const keys=["fingerprint:"+fingerprint]', self.app)
+        self.assertIn('if(ean)keys.push("ean:"+ean)', self.app)
+        self.assertIn('liveByFingerprint.get(liveProductFingerprint({', self.app)
         self.assertIn('if(product.price<existing.price)', self.app)
-        self.assertNotIn('seenNames.has(nameKey)', self.app)
         self.assertIn('function normalizeEan(value)', self.app)
+        self.assertIn('normalizeProductIdentityText(item?.variant)', self.app)
 
     def test_live_catalog_loader_is_wired_but_api_is_not_enabled(self):
         self.assertEqual(self.app.splitlines().count("loadLiveCatalog();"), 1)
@@ -345,6 +348,10 @@ class SiteIntegrityTests(unittest.TestCase):
     def test_ga4_uses_detected_network_for_affiliate_classification(self):
         consent = (ROOT / "ga4-consent.js").read_text(encoding="utf-8")
         self.assertIn('context.affiliate_network !== "direct"', consent)
+        self.assertIn('host === "click.webeh1.com"', consent)
+        self.assertIn('affiliateNetwork = "webe"', consent)
+        self.assertIn('destination.searchParams.get("tag") === "tanievo-21"', consent)
+        self.assertNotIn('host.includes("amazon.")', consent)
 
     def test_ga4_classifies_tracked_ceneo_links_as_affiliate(self):
         consent = (ROOT / "ga4-consent.js").read_text(encoding="utf-8")
