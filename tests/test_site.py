@@ -181,6 +181,12 @@ class SiteIntegrityTests(unittest.TestCase):
             with self.subTest(mapping=mapping):
                 self.assertIn(mapping, self.app)
 
+    def test_awin_catalog_deduplicates_by_ean_and_keeps_distinct_variants(self):
+        self.assertIn('const key=ean?"ean:"+ean:"id:"+id;', self.app)
+        self.assertIn('if(product.price<existing.price)', self.app)
+        self.assertNotIn('seenNames.has(nameKey)', self.app)
+        self.assertIn('function normalizeEan(value)', self.app)
+
     def test_live_catalog_loader_is_wired_but_api_is_not_enabled(self):
         self.assertEqual(self.app.splitlines().count("loadLiveCatalog();"), 1)
         self.assertIn("categoryFiles", self.app)
@@ -338,6 +344,22 @@ class SiteIntegrityTests(unittest.TestCase):
 
     def test_catalog_search_links_are_not_marked_as_affiliate(self):
         self.assertIn('rel="${product.linkType === "affiliate" ? "sponsored nofollow noopener noreferrer" : "nofollow noopener noreferrer"}"', self.app)
+
+    def test_every_public_page_has_pageview_and_outbound_analytics(self):
+        for filename in sorted(path.name for path in ROOT.glob("*.html")):
+            content = (ROOT / filename).read_text(encoding="utf-8")
+            with self.subTest(page=filename):
+                self.assertIn('data-goatcounter="https://tanievo.goatcounter.com/count"', content)
+                self.assertIn('src="/tanievo-analytics.js"', content)
+
+    def test_goatcounter_classifies_supported_affiliate_networks(self):
+        script = (ROOT / "tanievo-analytics.js").read_text(encoding="utf-8")
+        for network in ("awin", "webe", "tmlead", "amazon", "ceneo"):
+            with self.subTest(network=network):
+                self.assertIn('"' + network + '"', script)
+        self.assertIn('path: "/klik/" + network', script)
+        self.assertIn('no_session: true', script)
+
 
 if __name__ == "__main__":
     unittest.main()

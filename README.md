@@ -1,66 +1,67 @@
 # Tanievo.pl
 
-Responsywna, statyczna strona publikowana przez GitHub Pages z repozytorium `ryspyc-art/tanievo` (gałąź `main`).
+Responsywny serwis zakupowy publikowany jako statyczna strona przez GitHub Pages z repozytorium `ryspyc-art/tanievo` (gałąź `main`), pod domeną [https://tanievo.pl](https://tanievo.pl).
 
-## Co działa
-- wyszukiwanie nazw produktów i kategorii,
-- filtrowanie kategorii; sortowanie według ceny jest dostępne dopiero po uruchomieniu zatwierdzonego katalogu z aktualnymi cenami,
-- zapisywanie ulubionych produktów w pamięci lokalnej przeglądarki,
-- filtrowanie zapisanych pozycji,
-- responsywny układ na telefonach i komputerach,
-- katalog demonstracyjny oraz dodatkowe rekordy ofert wczytywane z `amazon-offers.json`; wpisy są rozróżniane jako wyszukiwanie, porównanie lub link afiliacyjny,
-- oznaczenie linków partnerskich i brak własnych, niezweryfikowanych cen.
+## Funkcje serwisu
 
-## Pliki
-- `index.html` — struktura strony, treści i metadane SEO,
-- `style.css` — wygląd i układ responsywny,
-- `app.js` — katalog demonstracyjny, wyszukiwanie, filtrowanie, zwykłe linki do wyszukiwania w Ceneo (bez aktywnego śledzenia afiliacyjnego) i ulubione,
-- `site.js` — wspólne drobne funkcje stron informacyjnych,
-- `robots.txt` i `sitemap.xml` — podstawowa konfiguracja indeksowania,
-- `favicon.svg` — ikona strony,
-- `o-afiliacji.html` — wyjaśnienie działania linków partnerskich,
-- `polityka-prywatnosci.html` — informacja o localStorage, hostingu i aktualnym zakresie przetwarzania danych,
-- `dla-partnerow.html` — opis projektu, standardów prezentacji ofert i planowanych integracji dla partnerów,
-- `poradnik-jak-kupowac.html` — poradnik zakupowy wspierający ruch z wyszukiwarki,
-- `porownywarka.html` i `porownywarka.js` — porównywarka ofert po kodzie producenta/EAN, z sortowaniem cen i znanych kosztów dostawy,
-- `porownania.json` — dane porównawcze z ceną, dostawą, dostępnością, bezpośrednim adresem oferty i datą sprawdzenia,
-- `porownanie-sklepow.html` — porównanie cen wybranego modelu w Komputronik i innych sklepach, z datą sprawdzenia i źródłami,
-- `poradnik-porownywanie-cen.html` — poradnik porównywania cen,
-- `poradnik-weryfikacja-sprzedawcy.html` — poradnik weryfikacji sklepu,
-- `poradnik-koszt-dostawy.html` — poradnik liczenia całkowitego kosztu,
-- `poradnik-zwroty-reklamacje.html` — poradnik praw konsumenta,
-- `poradnik-promocje-pulapki.html` — poradnik rozpoznawania pozornych promocji,
-- `docs/PLAN_PROMOCJI.md` — plan rozwoju ruchu organicznego i treści promocyjne,
-- `docs/DOMAIN_SETUP.md` — procedura podłączenia Tanievo.pl do GitHub Pages,
-- `scripts/update_ceneo.py` — importer ofert Ceneo po uzyskaniu klucza API,
-- `scripts/update_awin.py` — importer feedu CSV Awin z walidacją hostów i blokadą przekierowań,
-- `.github/workflows/update-ceneo.yml` — ręczny workflow aktualizacji (obecnie zablokowany do czasu pisemnego potwierdzenia Ceneo),
-- `products.json` — plik katalogu tworzony przez ręcznie uruchamiany workflow po zatwierdzeniu integracji; obecnie nie jest publikowany.
+- katalog produktów z wyszukiwaniem, kategoriami, filtrowaniem i sortowaniem,
+- dodatkowe oferty wczytywane z publikowanego katalogu Awin,
+- porównywarka cen i warunków dostawy dla wybranych produktów,
+- historia cen dla produktów, dla których zapisano aktualne pomiary,
+- kupony rabatowe i treści poradnikowe,
+- ulubione produkty zapisywane lokalnie w przeglądarce,
+- oznaczenia linków partnerskich i informacja o afiliacji,
+- responsywny układ na telefonach i komputerach.
 
-## Porównywanie sklepów
-Komputronik jest dodany jako dodatkowy sklep do porównań. Na obecnym etapie linki do niego są zwykłymi linkami, a nie linkami afiliacyjnymi Tanievo. Ceny porównawcze są datowane i wymagają potwierdzenia u sprzedawcy przed zakupem.
+Ceny z feedu są traktowane jako aktualne tylko wtedy, gdy data aktualizacji mieści się w oknie 72 godzin. Brak świeżej ceny nie oznacza braku produktu — użytkownik powinien sprawdzić cenę i dostępność bezpośrednio u sprzedawcy.
 
-## Ważne informacje
-Katalog demonstracyjny zawiera zwykłe wyszukiwania produktów w Ceneo oraz wybrane linki partnerskie Amazon PartnerNet i Avast przez webePartners. Linki Ceneo zawierają wspólne parametry partnera `cid=52090`, `pid=31443` oraz osobny `crid` dla każdej kreacji (818403 – linki afiliacyjne; 818404 – produkt 001, pierwsza pozycja; 818405 – produkt 001, druga pozycja); ich obecność nie potwierdza naliczania kliknięć ani prowizji, co wymaga kontroli w prywatnym panelu Ceneo oraz potwierdzenia zasad publikacji. Linki partnerskie są oznaczane oddzielnie; przed zakupem należy potwierdzić cenę, dostępność i warunki u sprzedawcy. Serwis nie publikuje własnych cen ani stanów magazynowych; aktualne warunki należy sprawdzić bezpośrednio u sprzedawcy. Prototyp automatycznej integracji API Ceneo pozostaje wyłączony do czasu otrzymania klucza API i pisemnego potwierdzenia zasad wykorzystania danych.
+## Katalog i automatyzacja
 
-Przed zakupem użytkownik powinien sprawdzić aktualną cenę, dostępność i warunki bezpośrednio w sklepie. Nowe linki afiliacyjne należy dodawać wyłącznie po wygenerowaniu ich w odpowiednim Panelu Partnera i potwierdzeniu zasad publikacji. Odnośniki Ceneo prowadzą obecnie do zwykłych wyników wyszukiwania bez parametrów afiliacyjnych. Nie deklarujemy prowizji z Ceneo do czasu potwierdzenia śledzenia i zasad publikacji. Pierwsza pozycja „produkt 001” (`crid=818404`) pozostaje niezmapowana do osobnej karty do czasu wskazania jej miejsca użycia. Nie deklarujemy naliczania prowizji bez danych z panelu Ceneo.
+- `data/catalog/manifest.json` — manifest publikowanego katalogu oraz lista plików podzielonych na kategorie.
+- `data/catalog/category-*.json` — porcje katalogu generowane przez importer i publikator.
+- `scripts/update_awin.py` — importer feedu CSV Awin z walidacją HTTPS, dokładną listą dozwolonych hostów i kontrolą przekierowań.
+- `scripts/update_ceneo.py` — importer Ceneo, uruchamiany wyłącznie po spełnieniu warunku zatwierdzenia integracji.
+- `scripts/update_price_history.py` — zapis dziennych pomiarów cen; historia jest ograniczana do 90 dni i maksymalnie 10 000 produktów.
+- `scripts/publish_catalog.py` — dzieli katalog i historię cen na pliki publikacyjne.
+- `.github/workflows/update-ceneo.yml` — cykliczna aktualizacja katalogu i historii cen (co 6 godzin) oraz możliwość ręcznego uruchomienia.
+- `tests/` — testy importerów, katalogu, stron i konfiguracji.
 
-## Kolejne kroki przed pełnym uruchomieniem serwisu
-1. Uzyskać i utrzymać akceptację wydawcy w programie partnerskim Ceneo.
-2. Uzyskać pisemne potwierdzenie Ceneo dotyczące wykorzystania API, prezentacji danych i linkowania.
-3. Dla bezpośrednich kart produktów zachowywać pełne adresy z Panelu Partnera; wspólne parametry wyszukiwań muszą pozostać zgodne z konfiguracją partnera.
-4. Dopiero po potwierdzeniu zasad skonfigurować klucz API jako sekret GitHub Actions.
-5. Zweryfikować kompletność informacji o administratorze, danych kontaktowych i obowiązków informacyjnych przed uruchomieniem funkcji komercyjnych.
-6. Dla ewentualnego feedu Awin skonfigurować osobne sekrety/zmienne `AWIN_FEED_URL`, `AWIN_FEED_ALLOWED_HOSTS`, `AWIN_ALLOWED_PRODUCT_HOSTS` oraz opcjonalnie `AWIN_ALLOWED_IMAGE_HOSTS`. Listy hostów muszą zawierać dokładne nazwy domen rozdzielone przecinkami; bez nich importer odmawia pobrania lub publikacji ofert.
-7. Testować działanie strony na telefonach i komputerach.
-8. Dodać i zweryfikować stronę w Google Search Console po potwierdzeniu własności witryny.
+Katalog publikacyjny jest odczytywany przez przeglądarkę z plików w `data/catalog/`. Plik roboczy `products.json` jest tworzony w trakcie workflow i nie jest docelowym plikiem publikacyjnym. Liczba rekordów i podział na pliki zmieniają się wraz z feedem; wartość `count` w manifeście jest liczbą rekordów, a nie gwarantowaną liczbą unikalnych modeli.
 
-Szczegółowa instrukcja konfiguracji sekretów, Ceneo, Awin, Google i promocji znajduje się w [docs/uruchomienie-integracji.md](docs/uruchomienie-integracji.md).
+## Analityka
 
-Nie należy przedstawiać danych demonstracyjnych jako rzeczywistych promocji.
+- Google Analytics 4 (`G-Z13FRKMN0W`) jest ładowany przez `ga4-consent.js` po decyzji użytkownika dotyczącej analityki.
+- GoatCounter służy do zagregowanego pomiaru odsłon i wybranych kliknięć wychodzących.
+- `tanievo-analytics.js` odpowiada za zdarzenia kliknięć.
+- Google Tag Manager nie jest wymagany do działania obecnej, bezpośredniej integracji GA4.
 
+Dane analityczne należy interpretować oddzielnie od raportów sprzedażowych sieci partnerskich. Kliknięcie w link nie jest potwierdzeniem zakupu ani naliczenia prowizji.
 
-## Domena Tanievo.pl
+## Partnerzy i afiliacja
 
-Źródłem publikacji jest repozytorium `ryspyc-art/tanievo`, gałąź `main`. Workflow `Kontrola jakości projektu` uruchamia testy po każdym pushu, a GitHub Pages buduje i publikuje zawartość repozytorium. Błąd kontroli jakości nie oznacza automatycznie, że wdrożenie Pages zostało zatrzymane; oba statusy należy sprawdzać oddzielnie.
-Repozytorium zawiera plik `CNAME` z domeną `tanievo.pl`, a canonical, Open Graph, robots.txt i sitemap.xml wskazują adres `https://tanievo.pl/`. Ostatni build i deploy GitHub Pages zakończyły się sukcesem. Sam status wdrożenia nie potwierdza jednak propagacji DNS ani gotowości certyfikatu HTTPS — te elementy należy sprawdzić w panelu OVH i w Settings → Pages na GitHubie.
+W serwisie występują linki i oferty z programów Awin, Amazon PartnerNet i webePartners. Część odnośników Ceneo zawiera parametry partnera. Sam fakt obecności parametrów lub przekierowania nie potwierdza prawidłowego przypisania kliknięcia ani prowizji — należy to weryfikować w panelu danej sieci.
+
+Importer API Ceneo pozostaje zabezpieczony warunkiem `CENEO_API_PUBLICATION_APPROVED=YES` oraz wymaganymi sekretami `CENEO_API_KEY` i `CENEO_PARTNER_ID`. Nie należy włączać importu ani publikować danych Ceneo bez potwierdzenia zasad ich wykorzystania.
+
+Linki do Komputronik i innych sklepów należy opisywać zgodnie z ich rzeczywistym statusem: zwykły odnośnik, wyszukiwanie produktu, porównanie albo link afiliacyjny. Nie deklarujemy prowizji bez potwierdzenia w panelu programu.
+
+## Najważniejsze pliki
+
+- `index.html` — strona główna i metadane SEO.
+- `app.js` — wyszukiwanie, filtrowanie, renderowanie katalogu i ładowanie opublikowanych porcji.
+- `catalog-extra.js` — dodatkowe, ręcznie utrzymywane pozycje katalogowe.
+- `amazon-offers.json` — statyczny zbiór ofert Amazon i porównań; ceny są prezentowane tylko wtedy, gdy data sprawdzenia spełnia regułę świeżości.
+- `porownywarka.html`, `porownywarka.js`, `porownania.json` — porównywarka wybranych modeli i ofert.
+- `tanievo-analytics.js`, `ga4-consent.js` — analityka i obsługa zgód.
+- `polityka-prywatnosci.html` — opis przetwarzania danych i narzędzi.
+- `o-afiliacji.html` — wyjaśnienie linków partnerskich.
+- `sitemap.xml`, `robots.txt`, `CNAME` — indeksowanie i konfiguracja domeny.
+- `.github/workflows/validate.yml` — kontrola jakości przy pushu i Pull Requestach.
+
+## Publikacja i bezpieczeństwo zmian
+
+Workflow `Kontrola jakości projektu` sprawdza składnię skryptów, dane kuponów i testy. GitHub Pages ma osobny proces budowania i wdrażania — oba statusy należy sprawdzać niezależnie.
+
+Zmiany funkcjonalne należy przygotowywać na osobnej gałęzi, sprawdzać przez CI i przegląd Pull Requesta, a dopiero potem scalać z `main`. Status udanego CI nie oznacza automatycznie, że zmiana została opublikowana.
+
+Plik `CNAME` wskazuje domenę `tanievo.pl`. Canonical, Open Graph, `robots.txt` i `sitemap.xml` powinny wskazywać adres HTTPS domeny produkcyjnej. Status GitHub Pages sam w sobie nie potwierdza propagacji DNS ani gotowości certyfikatu HTTPS.

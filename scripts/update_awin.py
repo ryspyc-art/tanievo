@@ -197,6 +197,10 @@ def main():
         image = validated_https_url(raw_image, image_hosts) if image_hosts else ""
         category_raw = first(row, "merchant_category", "category_name", "category", "category_name_path")
         product_id = first(row, "aw_product_id", "product_id", "id", "ean")
+        ean = first(row, "ean", "gtin", "product_ean", "barcode")
+        model_code = first(row, "mpn", "manufacturer_part_number", "manufacturer part number", "model_number", "model")
+        brand = first(row, "brand_name", "brand", "manufacturer")
+        variant = first(row, "product_variant", "variant", "colour", "color", "size")
         try:
             price = float(price_raw.replace("PLN", "").replace(" ", "").replace(",", "."))
         except ValueError:
@@ -219,6 +223,14 @@ def main():
             "updatedAt": now,
             "availability": first(row, "stock_status", "availability") or "Sprawdź u sprzedawcy",
         }
+        if ean:
+            existing[key]["ean"] = ean
+        if model_code:
+            existing[key]["modelCode"] = model_code
+        if brand:
+            existing[key]["brand"] = brand
+        if variant:
+            existing[key]["variant"] = variant
         added += 1
 
     if not added and not existing:
