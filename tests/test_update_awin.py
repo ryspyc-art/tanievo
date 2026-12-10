@@ -17,7 +17,13 @@ class AwinImporterTests(unittest.TestCase):
         self.assertEqual(awin.first({"product_name": "Laptop", "price": "99"}, "product_name"), "Laptop")
 
     def test_maps_electronics_category(self):
-        self.assertEqual(awin.category_for("computer accessories"), "Elektronika")
+        self.assertEqual(awin.category_for("computer accessories"), "Akcesoria komputerowe")
+
+    def test_maps_acer_monitor_category(self):
+        self.assertEqual(awin.category_for("Monitors"), "Monitory")
+
+    def test_maps_acer_desktop_category(self):
+        self.assertEqual(awin.category_for("Desktops"), "Komputery stacjonarne")
 
     def test_maps_sport_category(self):
         self.assertEqual(awin.category_for("trekking backpack"), "Sport i outdoor")
