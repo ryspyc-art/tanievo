@@ -664,13 +664,13 @@ async function loadAmazonOffers() {
 }
 
 function normalizeEan(value){
-  const digits=String(value||"").replace(/\\D/g,"");
+  const digits=String(value||"").replace(/\D/g,"");
   return [8,12,13,14].includes(digits.length)?digits:"";
 }
 function isUsableImportedOffer(item){
   if(!item||typeof item.name!=="string")return false;
   const name=item.name.trim();
-  if(name.length<8||name.length>180||/[\\u0000-\\u001f]/.test(name))return false;
+  if(name.length<8||name.length>180||/[\u0000-\u001f]/.test(name))return false;
   if(!item.image||!safeProductUrl(item.image))return false;
   if(!safeProductUrl(item.productUrl))return false;
   if(!Number.isFinite(Number(item.price))||Number(item.price)<1||Number(item.price)>100000)return false;
@@ -689,7 +689,7 @@ function normalizeLiveItems(items,fetchedAt){
     const ean=normalizeEan(item.ean||item.gtin);
     const key=ean?"ean:"+ean:"id:"+id;
     const originalCategory=typeof item.category==="string"?item.category:"Inne";
-    const n=String(item.name).toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+    const n=String(item.name).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
     let category=normalizeCategory(originalCategory);
     if(/smartfon|telefon|iphone|galaxy [aszm]|redmi note|pixel [0-9]/.test(n))category="Telefony";
     else if(/telewizor|qled|oled|soundbar/.test(n))category="Elektronika";
