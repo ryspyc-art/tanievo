@@ -675,7 +675,7 @@ function normalizeEan(value){
   return [8,12,13,14].includes(digits.length)?digits:"";
 }
 function normalizeProductIdentityText(value){
-  return String(value||"").toLowerCase().normalize("NFD")
+  return String(value||"").toLowerCase().replace(/ł/g,"l").normalize("NFD")
     .replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 }
 function liveProductFingerprint(item){
@@ -742,14 +742,9 @@ function normalizeLiveItems(items,fetchedAt){
   }
   return [...new Set(candidates.values())];
 }
-async function loadLiveCategoryNames(names){
-  if(!catalogManifest?.categoryFiles)return 0;
-  activeLiveCategoryNames=[...names];
-  const wanted=new Set(names.map(categoryMatchKey));
-  const selected=Object.entries(catalogManifest.categoryFiles)
-    .filter(([name])=>wanted.has(categoryMatchKey(name)))
-    .map(([,files])=>(files||[]).find(entry=>!loadedCatalogFiles.has(entry.file)))
-    .filter(Boolean);
+async function loadLiveCatalogFiles(entries){
+  const selected=[...new Map((entries||[]).filter(entry=>entry?.file&&!loadedCatalogFiles.has(entry.file)).map(entry=>[entry.file,entry])).values()];
+  if(!selected.length)return 0;
   const counts=await Promise.all(selected.map(entry=>{
     if(catalogFilePromises.has(entry.file))return catalogFilePromises.get(entry.file);
     const task=fetch("./data/catalog/"+encodeURIComponent(entry.file),{cache:"force-cache"})
@@ -757,49 +752,71 @@ async function loadLiveCategoryNames(names){
       .then(payload=>{
         const normalized=normalizeLiveItems(Array.isArray(payload.items)?payload.items:[],catalogManifest.generatedAt);
         const ids=new Set(products.map(product=>String(product.id)));
-        const liveByEan=new Map();
-        const liveByFingerprint=new Map();
+        const liveByEan=new Map();const liveByFingerprint=new Map();
         for(const existing of products.filter(product=>product.source==="Awin")){
           if(existing.ean)liveByEan.set(normalizeEan(existing.ean),existing);
-          if(normalizeProductIdentityText(existing.modelCode)){
-            liveByFingerprint.set(liveProductFingerprint({
-              name:existing.name,merchant:existing.store,image:existing.image,
-              modelCode:existing.modelCode,variant:existing.variant
-            }),existing);
-          }
+          if(normalizeProductIdentityText(existing.modelCode))liveByFingerprint.set(liveProductFingerprint({name:existing.name,merchant:existing.store,image:existing.image,modelCode:existing.modelCode,variant:existing.variant}),existing);
         }
         for(const product of normalized){
           if(ids.has(String(product.id)))continue;
-          const existing=(product.ean?liveByEan.get(product.ean):null)||
-            (normalizeProductIdentityText(product.modelCode)?liveByFingerprint.get(liveProductFingerprint({
-              name:product.name,merchant:product.store,image:product.image,
-              modelCode:product.modelCode,variant:product.variant
-            })):null);
-          if(existing){
-            if(product.price<existing.price)Object.assign(existing,product);
-            continue;
-          }
-          products.push(product);
-          ids.add(String(product.id));
+          const existing=(product.ean?liveByEan.get(product.ean):null)||(normalizeProductIdentityText(product.modelCode)?liveByFingerprint.get(liveProductFingerprint({name:product.name,merchant:product.store,image:product.image,modelCode:product.modelCode,variant:product.variant})):null);
+          if(existing){if(product.price<existing.price)Object.assign(existing,product);continue;}
+          products.push(product);ids.add(String(product.id));
           if(product.ean)liveByEan.set(product.ean,product);
-          if(normalizeProductIdentityText(product.modelCode)){
-            liveByFingerprint.set(liveProductFingerprint({
-              name:product.name,merchant:product.store,image:product.image,
-              modelCode:product.modelCode,variant:product.variant
-            }),product);
-          }
+          if(normalizeProductIdentityText(product.modelCode))liveByFingerprint.set(liveProductFingerprint({name:product.name,merchant:product.store,image:product.image,modelCode:product.modelCode,variant:product.variant}),product);
         }
-        loadedCatalogFiles.add(entry.file);
-        return normalized.length;
-      })
-      .finally(()=>catalogFilePromises.delete(entry.file));
+        loadedCatalogFiles.add(entry.file);return normalized.length;
+      }).finally(()=>catalogFilePromises.delete(entry.file));
     catalogFilePromises.set(entry.file,task);return task;
   }));
-  liveCatalog=true;
-  buildCategoryNavigation();
-  render();
-  updateLoadMoreButton();
+  liveCatalog=true;buildCategoryNavigation();render();updateLoadMoreButton();
   return counts.reduce((sum,count)=>sum+count,0);
+}
+
+async function loadLiveCategoryNames(names){
+  if(!catalogManifest?.categoryFiles)return 0;
+  activeLiveCategoryNames=[...names];
+  const wanted=new Set(names.map(categoryMatchKey));
+  const selected=Object.entries(catalogManifest.categoryFiles).filter(([name])=>wanted.has(categoryMatchKey(name)))
+    .map(([,files])=>(files||[]).find(entry=>!loadedCatalogFiles.has(entry.file))).filter(Boolean);
+  return loadLiveCatalogFiles(selected);
+}
+
+let searchIndexManifestPromise=null;
+const searchIndexPartitionPromises=new Map();
+async function loadSearchIndexPartition(letter){
+  if(!searchIndexManifestPromise)searchIndexManifestPromise=fetch("./data/catalog/search-index-manifest.json",{cache:"force-cache"})
+    .then(response=>{if(!response.ok)throw new Error("Brak indeksu wyszukiwania");return response.json();});
+  const manifest=await searchIndexManifestPromise;const filename=manifest?.files?.[letter];
+  if(!filename)return {};
+  if(!searchIndexPartitionPromises.has(filename)){
+    const task=fetch("./data/catalog/"+encodeURIComponent(filename),{cache:"force-cache"})
+      .then(response=>{if(!response.ok)throw new Error("Nie udało się pobrać indeksu "+letter);return response.json();});
+    searchIndexPartitionPromises.set(filename,task);
+  }
+  return searchIndexPartitionPromises.get(filename);
+}
+
+async function searchLiveCatalog(query){
+  if(!catalogManifest?.files)return 0;
+  const tokens=[...new Set(normalizeProductIdentityText(query).split(/\s+/).filter(token=>token.length>=2))];
+  if(!tokens.length)return 0;
+  const letters=[...new Set(tokens.map(token=>token[0]))];
+  const partitions=await Promise.all(letters.map(loadSearchIndexPartition));
+  const byLetter=new Map(letters.map((letter,index)=>[letter,partitions[index]]));
+  let candidates=null;
+  for(const token of tokens){
+    const files=byLetter.get(token[0])?.[token.slice(0,12)]||[];if(!files.length)return 0;
+    const current=new Set(files);candidates=candidates===null?current:new Set([...candidates].filter(file=>current.has(file)));
+    if(!candidates.size)return 0;
+  }
+  let selectedFiles=[...candidates].sort();const wasLimited=selectedFiles.length>30;
+  if(wasLimited)selectedFiles=selectedFiles.slice(0,30);
+  const entries=(catalogManifest.files||[]).filter(entry=>selectedFiles.includes(entry.file));
+  const loaded=await loadLiveCatalogFiles(entries);
+  const status=document.getElementById("catalogStatus");
+  if(wasLimited&&status)status.textContent="Fraza pasuje do wielu części katalogu. Załadowano pierwsze 30; doprecyzuj wyszukiwanie, aby zawęzić wyniki.";
+  return loaded;
 }
 async function loadNextLiveCategoryPage(){
   if(!activeLiveCategoryNames.length)return;
@@ -887,8 +904,8 @@ function comparisonPanel(product) {
 function render() {
   let list = products.filter(product => {
     const matchesCategory = category === "Wszystkie" || (activeCategoryMatches ? activeCategoryMatches.includes(normalizeCategory(product.category)) : product.category === category);
-    const searchText = (product.name + " " + product.category + " " + (product.store || "") + " " + (product.merchant || "") + " " + (product.id || "")).toLocaleLowerCase("pl");
-    const matchesSearch = !search || searchText.includes(search.value.trim().toLocaleLowerCase("pl"));
+    const searchText = normalizeProductIdentityText([product.name,product.category,product.store,product.merchant,product.brand,product.id].filter(Boolean).join(" "));
+    const matchesSearch = !search || searchText.includes(normalizeProductIdentityText(search.value.trim()));
     const matchesFavorites = !favoritesOnly || favorites.includes(String(product.id));
     // Search-only discovery entries stay out of the default "All" view.
     const hasProductUrl = typeof product.productUrl === "string" && product.productUrl.trim().length > 0;
@@ -983,11 +1000,19 @@ document.addEventListener("click", async event => {
   if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
 }, true);
 
-function runCatalogSearch(){
+async function runCatalogSearch(){
   const query=search?.value.trim()||"";
   const chips=document.getElementById("categoryChips");
   if(chips)chips.hidden=Boolean(query);
   if(query){
+    try{
+      await searchLiveCatalog(query);
+      if(search?.value.trim()!==query)return;
+    }catch(error){
+      console.warn("Nie udało się przeszukać pełnego katalogu; pokazuję dotychczas załadowane wyniki.",error);
+      const status=document.getElementById("catalogStatus");
+      if(status)status.textContent="Wyszukiwanie pełnego katalogu jest chwilowo niedostępne. Pokazuję załadowane oferty.";
+    }
     category="Wszystkie";
     activeCategoryMatches=null;
     activeLiveCategoryNames=[];
