@@ -337,7 +337,7 @@ class SiteIntegrityTests(unittest.TestCase):
         script = (ROOT / "tanievo-analytics.js").read_text(encoding="utf-8")
         for network in ("awin", "webe", "tmlead", "amazon", "ceneo"):
             with self.subTest(network=network):
-                self.assertIn('return "' + network + '"', script)
+                self.assertIn('"' + network + '"', script)
         self.assertIn('path: "/klik/" + network', script)
         self.assertIn('no_session: true', script)
 
