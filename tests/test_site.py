@@ -349,6 +349,10 @@ class SiteIntegrityTests(unittest.TestCase):
         self.assertIn('const ceneoTracking =', consent)
         self.assertIn('rel.includes("sponsored") || ceneoTracking', consent)
 
+    def test_catalog_manifest_count_is_labeled_as_records_not_products(self):
+        self.assertIn('" rekordów katalogowych — wybierz kategorię, aby pobrać jej pozycje"', self.app)
+        self.assertIn('" pozycji katalogowych"', self.app)
+
     def test_catalog_search_links_are_not_marked_as_affiliate(self):
         self.assertIn('rel="${product.linkType === "affiliate" ? "sponsored nofollow noopener noreferrer" : "nofollow noopener noreferrer"}"', self.app)
 
