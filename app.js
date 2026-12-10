@@ -928,23 +928,7 @@ function render() {
     ? "Wyświetlono 120 z " + list.length.toLocaleString("pl-PL") + " wyników. Użyj wyszukiwarki lub kategorii, aby zawęzić listę."
     : list.length.toLocaleString("pl-PL") + (list.length === 1 ? " produkt" : " produktów");
 
-  // Obsłuż błędy zewnętrznych serwerów zdjęć, aby karta nie zostawała pusta.
-  grid.querySelectorAll("img.product-image").forEach(img => {
-    img.addEventListener("error", () => {
-      const fallback = document.createElement("span");
-      fallback.className = "product-image-fallback";
-      fallback.setAttribute("role", "img");
-      fallback.setAttribute("aria-label", "Zdjęcie produktu niedostępne");
-      const icon = document.createElement("span");
-      icon.className = "product-fallback-icon";
-      icon.setAttribute("aria-hidden", "true");
-      icon.textContent = img.dataset.fallbackIcon || "📦";
-      const label = document.createElement("small");
-      label.textContent = "Zdjęcie niedostępne";
-      fallback.append(icon, label);
-      img.replaceWith(fallback);
-    }, {once:true});
-  });
+  // Błędy obrazów obsługuje jeden delegowany listener na gridzie poniżej.
 
   const count = list.length;
   document.getElementById("resultCount").textContent = count > 120 ? `Wyświetlono 120 z ${count.toLocaleString("pl-PL")} produktów. Zawęź wyszukiwanie lub kategorię.` : `${count} ${count === 1 ? "produkt" : count < 5 ? "produkty" : "produktów"}`;
@@ -1093,13 +1077,7 @@ grid.addEventListener("error", event => {
   const card = image.closest(".product-visual");
   if (!card || image.dataset.fallbackApplied === "true") return;
   image.dataset.fallbackApplied = "true";
-  // Broken or blocked image: hide the card instead of showing a generic placeholder.
-  const failedProductCard = image.closest(".product-card");
-  if (failedProductCard) {
-    failedProductCard.hidden = true;
-    failedProductCard.dataset.imageUnavailable = "true";
-    return;
-  }
+  // Nie ukrywaj karty: zastąp uszkodzony obraz czytelnym symbolem kategorii.
   const productName = image.alt || "Produkt";
   const cardCategory = card.parentElement?.querySelector(".product-category")?.textContent || "";
   const product = products.find(item => item.name === productName);
