@@ -482,6 +482,12 @@ function getLiveCategoryCount(matches){
   const keys=new Set(matches);
   return Object.entries(catalogManifest.categories).reduce((sum,[name,count])=>sum+(keys.has(categoryMatchKey(name))?(Number(count)||0):0),0);
 }
+function getLiveDirectCategoryCount(tile){
+  if(!catalogManifest?.categories)return null;
+  const raw=categoryMatchKey(tile.dataset.categoryJump || tile.querySelector("strong")?.textContent || "");
+  const entry=Object.entries(catalogManifest.categories).find(([name])=>categoryMatchKey(name)===raw);
+  return entry ? Number(entry[1]) || 0 : null;
+}
 function getLinkedProductsForTile(tile){
   const matches=new Set(getTileCategoryMatches(tile).map(categoryMatchKey));
   return products.filter(product=>matches.has(categoryMatchKey(product.category))&&hasActiveProductLink(product));
@@ -500,8 +506,9 @@ function buildCategoryNavigation(){
     const matchingProducts=products.filter(product=>matches.has(categoryMatchKey(product.category)));
     const liveCount=getLiveCategoryCount([...matches]);
     const n=liveCount===null?matchingProducts.length:liveCount;
+    const directCount=getLiveDirectCategoryCount(tile);
     const countLabel=tile.querySelector("small");
-    if(countLabel)countLabel.textContent=n+(n===1?" produkt":n<5?" produkty":" produktów");
+    if(countLabel)countLabel.textContent=directCount===null?"Przeglądaj":directCount.toLocaleString("pl-PL")+" wpisów";
     const isCatalogTile=Boolean(tile.closest(".category-grid"));
     // Kategorie nie dziedziczą zdjęć z produktów: każda ma stały, tematyczny symbol.
     tile.hidden=isCatalogTile && n===0;

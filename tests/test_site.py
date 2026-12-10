@@ -163,6 +163,11 @@ class SiteIntegrityTests(unittest.TestCase):
         self.assertEqual(discovery_ids, [f"{number:03d}" for number in range(11, 51)])
         self.assertIn('linkType:"search"', self.app)
 
+    def test_category_tiles_do_not_inherit_parent_category_counts(self):
+        self.assertIn("function getLiveDirectCategoryCount(tile)", self.app)
+        self.assertIn('countLabel.textContent=directCount===null?"Przeglądaj"', self.app)
+        self.assertIn('directCount.toLocaleString("pl-PL")+" wpisów"', self.app)
+
     def test_category_tiles_map_to_live_catalog_categories(self):
         # Tiles use user-friendly labels; aliases must map them to manifest categories.
         expected_mappings = [
