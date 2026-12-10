@@ -128,7 +128,7 @@
               return tracking.has("cid") && tracking.has("pid");
             })();
           const isAffiliate = rel.includes("sponsored") || ceneoTracking ||
-            /(^|\\.)awin1\\.com$|(^|\\.)webep1\\.com$|(^|\\.)tmlead\\.pl$/.test(destination.hostname.toLowerCase());
+            context.affiliate_network !== "direct";
 
           if (isAffiliate) {
             track("affiliate_click", {
