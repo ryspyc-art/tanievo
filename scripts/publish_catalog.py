@@ -30,6 +30,30 @@ def clean_json_shards(directory, prefix):
         path.unlink()
 
 
+def restore_published_catalog():
+    """Recover products from published shards when the working file is absent/empty."""
+    manifest_path = CATALOG_DIR / "manifest.json"
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        entries = manifest.get("files", [])
+        if not isinstance(entries, list):
+            return []
+        restored = []
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            name = str(entry.get("file", ""))
+            if not name or Path(name).name != name:
+                continue
+            shard = json.loads((CATALOG_DIR / name).read_text(encoding="utf-8"))
+            shard_items = shard.get("items", []) if isinstance(shard, dict) else []
+            if isinstance(shard_items, list):
+                restored.extend(item for item in shard_items if isinstance(item, dict) and item.get("id"))
+        return restored
+    except (OSError, ValueError, TypeError, AttributeError):
+        return []
+
+
 def publish_catalog():
     payload = read_json(CATALOG_SOURCE, {})
     items = payload.get("items", []) if isinstance(payload, dict) else []
@@ -37,7 +61,11 @@ def publish_catalog():
         raise RuntimeError("Nieprawidłowy format katalogu produktów.")
     items = [item for item in items if isinstance(item, dict) and item.get("id")]
     if not items:
-        raise RuntimeError("Katalog jest pusty — publikacja została przerwana, aby nie usunąć ofert.")
+        items = restore_published_catalog()
+        if items:
+            print(f"Brak nowego katalogu roboczego — odtworzono {len(items)} produktów z ostatniej publikacji.")
+        else:
+            raise RuntimeError("Katalog jest pusty, a poprzedniej publikacji nie można odtworzyć — publikacja została przerwana.")
     clean_json_shards(CATALOG_DIR, "products")
     for path in CATALOG_DIR.glob("category-*.json"):
         path.unlink()
