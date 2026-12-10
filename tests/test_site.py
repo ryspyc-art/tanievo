@@ -325,5 +325,19 @@ class SiteIntegrityTests(unittest.TestCase):
         self.assertIn("Sprawdź ofertę", script)
         self.assertIn(".deal-product img", (ROOT / "style.css").read_text(encoding="utf-8"))
 
+
+    def test_ga4_consent_supports_withdrawal_and_consent_mode_v2(self):
+        consent = (ROOT / "ga4-consent.js").read_text(encoding="utf-8")
+        self.assertIn('window.gtag("consent", "default"', consent)
+        self.assertIn('analytics_storage: "denied"', consent)
+        self.assertIn('ad_storage: "denied"', consent)
+        self.assertIn('ad_user_data: "denied"', consent)
+        self.assertIn('ad_personalization: "denied"', consent)
+        self.assertIn('updateGoogleConsent(false)', consent)
+        self.assertIn('updateGoogleConsent(true)', consent)
+
+    def test_catalog_search_links_are_not_marked_as_affiliate(self):
+        self.assertIn('rel="${product.linkType === "affiliate" ? "sponsored nofollow noopener noreferrer" : "nofollow noopener noreferrer"}"', self.app)
+
 if __name__ == "__main__":
     unittest.main()
