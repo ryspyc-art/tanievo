@@ -806,13 +806,15 @@ async function searchLiveCatalog(query){
   const byLetter=new Map(letters.map((letter,index)=>[letter,partitions[index]]));
   let candidates=null;
   for(const token of tokens){
-    const files=byLetter.get(token[0])?.[token.slice(0,12)]||[];if(!files.length)return 0;
-    const current=new Set(files);candidates=candidates===null?current:new Set([...candidates].filter(file=>current.has(file)));
+    const postings=byLetter.get(token[0])?.[token.slice(0,12)]||[];if(!postings.length)return 0;
+    const current=new Map(postings);
+    candidates=candidates===null?current:new Map([...candidates].filter(([id])=>current.has(id)));
     if(!candidates.size)return 0;
   }
-  let selectedFiles=[...candidates].sort();const wasLimited=selectedFiles.length>30;
+  let selectedFiles=[...new Set(candidates.values())].sort();const wasLimited=selectedFiles.length>30;
   if(wasLimited)selectedFiles=selectedFiles.slice(0,30);
-  const entries=(catalogManifest.files||[]).filter(entry=>selectedFiles.includes(entry.file));
+  const selected=new Set(selectedFiles);
+  const entries=(catalogManifest.files||[]).filter(entry=>selected.has(entry.file));
   const loaded=await loadLiveCatalogFiles(entries);
   const status=document.getElementById("catalogStatus");
   if(wasLimited&&status)status.textContent="Fraza pasuje do wielu części katalogu. Załadowano pierwsze 30; doprecyzuj wyszukiwanie, aby zawęzić wyniki.";
