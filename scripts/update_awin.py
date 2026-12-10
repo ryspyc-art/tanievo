@@ -165,6 +165,10 @@ def main():
         dialect = csv.excel
     reader = csv.DictReader(io.StringIO(text), dialect=dialect)
 
+    # Seed the working catalog from the last published shards before merging fresh Awin offers.
+    if not OUT.exists():
+        restore_published_catalog()
+
     existing = {}
     if OUT.exists():
         try:
