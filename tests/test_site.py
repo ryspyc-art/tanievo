@@ -383,5 +383,10 @@ class SiteIntegrityTests(unittest.TestCase):
         self.assertIn('no_session: true', script)
 
 
+    def test_catalog_status_message_uses_record_label(self):
+        self.assertIn("rekordów katalogowych. Wybierz kategorię", self.app)
+
+
 if __name__ == "__main__":
     unittest.main()
+
