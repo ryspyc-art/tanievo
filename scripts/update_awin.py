@@ -138,7 +138,8 @@ def restore_published_catalog():
 def main():
     feed_url = os.environ.get("AWIN_FEED_URL", "").strip()
     if not feed_url:
-        print("Brak AWIN_FEED_URL — pomijam feed Awin.")
+        print("Brak AWIN_FEED_URL — zachowuję ostatni opublikowany katalog.")
+        restore_published_catalog()
         return 0
 
     feed_url = validated_https_url(feed_url, allowed_hosts("AWIN_FEED_ALLOWED_HOSTS"))
