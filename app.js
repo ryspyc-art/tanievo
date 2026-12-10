@@ -812,7 +812,7 @@ async function loadLiveCatalog(){
     const discountOption=sort.querySelector('option[value="discount"]');if(discountOption)discountOption.hidden=true;
     if(sort.value==="discount")sort.value="recommended";
     const disclaimer=document.querySelector(".disclaimer");if(disclaimer)disclaimer.textContent="Oferty są pobierane z katalogu partnerów dopiero po wybraniu kategorii. Ceny i dostępność potwierdź u sprzedawcy.";
-    const status=document.getElementById("catalogStatus");if(status)status.textContent="Katalog zawiera "+Number(manifest.count).toLocaleString("pl-PL")+" produktów. Wybierz kategorię, aby pobrać tylko potrzebne oferty.";
+    const status=document.getElementById("catalogStatus");if(status)status.textContent="Katalog zawiera "+Number(manifest.count).toLocaleString("pl-PL")+" rekordów katalogowych. Wybierz kategorię, aby pobrać tylko potrzebne oferty.";
   }catch(error){console.warn("Nie udało się pobrać manifestu katalogu; pozostaje katalog lokalny.",error);}
 }
 
