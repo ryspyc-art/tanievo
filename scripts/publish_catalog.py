@@ -15,6 +15,7 @@ HISTORY_BUCKETS = 32
 
 SEARCH_INDEX_MIN_PREFIX = 2
 SEARCH_INDEX_MAX_PREFIX = 2
+SEARCH_INDEX_BUCKETS = 16
 
 
 def normalize_search_text(value):
@@ -39,14 +40,29 @@ def add_search_index_entry(index, item, filename):
         index.setdefault(prefix, {}).setdefault(token, {})[str(item.get("id"))] = filename
 
 
+def search_index_bucket(token):
+    return sum(ord(char) for char in token) % SEARCH_INDEX_BUCKETS
+
+
 def publish_search_index(index):
     clean_json_shards(CATALOG_DIR, "search-index")
     files = {}
     for prefix, entries in sorted(index.items()):
-        name = f"search-index-{prefix.encode('utf-8').hex()}.json"
-        write_json(CATALOG_DIR / name, {token: postings for token, postings in sorted(entries.items())})
-        files[prefix] = name
-    manifest = {"version": 2, "minPrefixLength": SEARCH_INDEX_MIN_PREFIX, "maxPrefixLength": 0, "files": files}
+        buckets = {}
+        for token, postings in entries.items():
+            bucket = search_index_bucket(token)
+            buckets.setdefault(bucket, {})[token] = postings
+        for bucket, bucket_entries in sorted(buckets.items()):
+            name = f"search-index-{prefix.encode('utf-8').hex()}-{bucket:02d}.json"
+            write_json(CATALOG_DIR / name, {token: postings for token, postings in sorted(bucket_entries.items())})
+            files[f"{prefix}:{bucket}"] = name
+    manifest = {
+        "version": 3,
+        "minPrefixLength": SEARCH_INDEX_MIN_PREFIX,
+        "maxPrefixLength": 0,
+        "bucketCount": SEARCH_INDEX_BUCKETS,
+        "files": files,
+    }
     write_json(CATALOG_DIR / "search-index-manifest.json", manifest)
     return manifest
 
