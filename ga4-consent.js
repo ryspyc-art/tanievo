@@ -40,7 +40,11 @@
     else if (host.includes("webep1.com")) affiliateNetwork = "weben";
     else if (host.includes("tmlead.pl")) affiliateNetwork = "tmlead";
     else if (host.includes("amazon.")) { merchant = merchant || "Amazon"; affiliateNetwork = "amazon"; }
-    else if (host === "ceneo.pl" || host.endsWith(".ceneo.pl")) merchant = merchant || "Ceneo";
+    else if (host === "ceneo.pl" || host.endsWith(".ceneo.pl")) {
+      merchant = merchant || "Ceneo";
+      const tracking = new URLSearchParams(destination.hash.replace(/^#/, ""));
+      if (tracking.has("cid") && tracking.has("pid")) affiliateNetwork = "ceneo";
+    }
 
     if (!merchant) {
       const contextText = cleanText(context?.getAttribute("aria-label") || context?.querySelector("h1, h2, h3")?.textContent || "", 100);
@@ -117,8 +121,14 @@
           track("outbound_click", common);
 
           const rel = (link.getAttribute("rel") || "").toLowerCase().split(/\s+/);
-          const isAffiliate = rel.includes("sponsored") ||
-            /(^|\.)awin1\.com$|(^|\.)webep1\.com$|(^|\.)tmlead\.pl$/.test(destination.hostname.toLowerCase());
+          const ceneoTracking = (destination.hostname.toLowerCase() === "ceneo.pl" ||
+            destination.hostname.toLowerCase().endsWith(".ceneo.pl")) &&
+            (() => {
+              const tracking = new URLSearchParams(destination.hash.replace(/^#/, ""));
+              return tracking.has("cid") && tracking.has("pid");
+            })();
+          const isAffiliate = rel.includes("sponsored") || ceneoTracking ||
+            /(^|\\.)awin1\\.com$|(^|\\.)webep1\\.com$|(^|\\.)tmlead\\.pl$/.test(destination.hostname.toLowerCase());
 
           if (isAffiliate) {
             track("affiliate_click", {

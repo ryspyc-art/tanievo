@@ -342,6 +342,13 @@ class SiteIntegrityTests(unittest.TestCase):
         self.assertIn('updateGoogleConsent(false)', consent)
         self.assertIn('updateGoogleConsent(true)', consent)
 
+    def test_ga4_classifies_tracked_ceneo_links_as_affiliate(self):
+        consent = (ROOT / "ga4-consent.js").read_text(encoding="utf-8")
+        self.assertIn('tracking.has("cid") && tracking.has("pid")', consent)
+        self.assertIn('affiliateNetwork = "ceneo"', consent)
+        self.assertIn('const ceneoTracking =', consent)
+        self.assertIn('rel.includes("sponsored") || ceneoTracking', consent)
+
     def test_catalog_search_links_are_not_marked_as_affiliate(self):
         self.assertIn('rel="${product.linkType === "affiliate" ? "sponsored nofollow noopener noreferrer" : "nofollow noopener noreferrer"}"', self.app)
 
