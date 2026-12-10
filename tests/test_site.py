@@ -3,6 +3,9 @@ from pathlib import Path
 import re
 import unittest
 import json
+import tempfile
+from unittest.mock import patch
+from scripts import publish_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -397,6 +400,35 @@ class SiteIntegrityTests(unittest.TestCase):
     def test_catalog_status_message_uses_record_label(self):
         self.assertIn("rekordów katalogowych. Wybierz kategorię", self.app)
 
+    def test_search_index_generator_normalizes_polish_names_and_tracks_shards(self):
+        index = {}
+        publish_catalog.add_search_index_entry(index, {
+            "name": "Żółty iPhone 16 Pro", "brand": "Apple",
+            "merchant": "Sklep Łódź", "category": "Telefony",
+        }, "category-phone-000.json")
+        self.assertIn("zol", index["z"])
+        self.assertIn("iph", index["i"])
+        self.assertIn("tel", index["t"])
+        self.assertEqual(index["i"]["iph"], {"category-phone-000.json"})
+
+    def test_catalog_publisher_writes_search_index_manifest(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "products.json"
+            catalog = root / "catalog"
+            source.write_text(json.dumps({"fetchedAt": "2026-12-10T00:00:00Z", "items": [
+                {"id": "1", "name": "Apple iPhone 16", "brand": "Apple", "merchant": "Sklep A", "category": "Telefony"},
+                {"id": "2", "name": "Bosch wiertarka", "brand": "Bosch", "merchant": "Sklep B", "category": "Narzędzia"},
+            ]}), encoding="utf-8")
+            with patch.object(publish_catalog, "CATALOG_SOURCE", source), patch.object(publish_catalog, "CATALOG_DIR", catalog):
+                self.assertEqual(publish_catalog.publish_catalog(), 2)
+            manifest = json.loads((catalog / "manifest.json").read_text(encoding="utf-8"))
+            search_manifest = json.loads((catalog / "search-index-manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["count"], 2)
+            self.assertEqual(manifest["searchIndex"], search_manifest)
+            phone_index = json.loads((catalog / search_manifest["files"]["i"]).read_text(encoding="utf-8"))
+            self.assertTrue(phone_index["iph"][0].startswith("category-"))
+            self.assertEqual(search_manifest["minPrefixLength"], 2)
 
 if __name__ == "__main__":
     unittest.main()
