@@ -186,6 +186,10 @@ class SiteIntegrityTests(unittest.TestCase):
             with self.subTest(mapping=mapping):
                 self.assertIn(mapping, self.app)
 
+    def test_awin_catalog_accepts_all_nonempty_approved_merchants(self):
+        self.assertIn('return typeof item.merchant==="string"&&item.merchant.trim().length>0;', self.app)
+        self.assertNotIn('item.merchant.trim()==="AliExpress PL"', self.app)
+
     def test_awin_catalog_deduplicates_only_with_strong_product_identity(self):
         self.assertIn('function liveProductFingerprint(item)', self.app)
         self.assertIn('if(normalizeProductIdentityText(item.modelCode))keys.push("fingerprint:"+fingerprint)', self.app)

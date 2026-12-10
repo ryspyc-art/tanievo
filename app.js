@@ -694,7 +694,7 @@ function isUsableImportedOffer(item){
   if(!item.image||!safeProductUrl(item.image))return false;
   if(!safeProductUrl(item.productUrl))return false;
   if(!Number.isFinite(Number(item.price))||Number(item.price)<1||Number(item.price)>100000)return false;
-  return typeof item.merchant==="string"&&item.merchant.trim()==="AliExpress PL";
+  return typeof item.merchant==="string"&&item.merchant.trim().length>0;
 }
 function normalizeLiveItems(items,fetchedAt){
   const now=Date.now(),maxAgeMs=72*60*60*1000;
