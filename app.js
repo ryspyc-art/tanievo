@@ -667,6 +667,19 @@ function normalizeEan(value){
   const digits=String(value||"").replace(/\D/g,"");
   return [8,12,13,14].includes(digits.length)?digits:"";
 }
+function normalizeProductIdentityText(value){
+  return String(value||"").toLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+}
+function liveProductFingerprint(item){
+  return JSON.stringify([
+    normalizeProductIdentityText(item?.name),
+    normalizeProductIdentityText(item?.merchant),
+    String(item?.image||"").trim().toLowerCase(),
+    normalizeProductIdentityText(item?.modelCode),
+    normalizeProductIdentityText(item?.variant)
+  ]);
+}
 function isUsableImportedOffer(item){
   if(!item||typeof item.name!=="string")return false;
   const name=item.name.trim();
@@ -687,7 +700,9 @@ function normalizeLiveItems(items,fetchedAt){
     const updated=Date.parse(item.updatedAt);
     if(!Number.isFinite(updated)||now-updated<0||now-updated>maxAgeMs||!isUsableImportedOffer(item))continue;
     const ean=normalizeEan(item.ean||item.gtin);
-    const key=ean?"ean:"+ean:"id:"+id;
+    const fingerprint=liveProductFingerprint(item);
+    const keys=["fingerprint:"+fingerprint];
+    if(ean)keys.push("ean:"+ean);
     const originalCategory=typeof item.category==="string"?item.category:"Inne";
     const n=String(item.name).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
     let category=normalizeCategory(originalCategory);
@@ -709,13 +724,13 @@ function normalizeLiveItems(items,fetchedAt){
     if(item.modelCode)candidate.modelCode=String(item.modelCode).trim();
     if(item.brand)candidate.brand=String(item.brand).trim();
     if(item.variant)candidate.variant=String(item.variant).trim();
-    const previous=candidates.get(key);
-    if(!previous||candidate.price<previous.price||
-      (candidate.price===previous.price&&Date.parse(candidate.updatedAt)>Date.parse(previous.updatedAt))){
-      candidates.set(key,candidate);
-    }
+    const previous=keys.map(key=>candidates.get(key)).find(Boolean);
+    const selected=!previous||candidate.price<previous.price||
+      (candidate.price===previous.price&&Date.parse(candidate.updatedAt)>Date.parse(previous.updatedAt))
+      ?candidate:previous;
+    for(const key of keys)candidates.set(key,selected);
   }
-  return [...candidates.values()];
+  return [...new Set(candidates.values())];
 }
 async function loadLiveCategoryNames(names){
   if(!catalogManifest?.categoryFiles)return 0;
@@ -732,12 +747,22 @@ async function loadLiveCategoryNames(names){
       .then(payload=>{
         const normalized=normalizeLiveItems(Array.isArray(payload.items)?payload.items:[],catalogManifest.generatedAt);
         const ids=new Set(products.map(product=>String(product.id)));
-        const liveByEan=new Map(products
-          .filter(product=>product.source==="Awin"&&product.ean)
-          .map(product=>[normalizeEan(product.ean),product]));
+        const liveByEan=new Map();
+        const liveByFingerprint=new Map();
+        for(const existing of products.filter(product=>product.source==="Awin")){
+          if(existing.ean)liveByEan.set(normalizeEan(existing.ean),existing);
+          liveByFingerprint.set(liveProductFingerprint({
+            name:existing.name,merchant:existing.store,image:existing.image,
+            modelCode:existing.modelCode,variant:existing.variant
+          }),existing);
+        }
         for(const product of normalized){
           if(ids.has(String(product.id)))continue;
-          const existing=product.ean?liveByEan.get(product.ean):null;
+          const existing=(product.ean?liveByEan.get(product.ean):null)||
+            liveByFingerprint.get(liveProductFingerprint({
+              name:product.name,merchant:product.store,image:product.image,
+              modelCode:product.modelCode,variant:product.variant
+            }));
           if(existing){
             if(product.price<existing.price)Object.assign(existing,product);
             continue;
@@ -745,6 +770,10 @@ async function loadLiveCategoryNames(names){
           products.push(product);
           ids.add(String(product.id));
           if(product.ean)liveByEan.set(product.ean,product);
+          liveByFingerprint.set(liveProductFingerprint({
+            name:product.name,merchant:product.store,image:product.image,
+            modelCode:product.modelCode,variant:product.variant
+          }),product);
         }
         loadedCatalogFiles.add(entry.file);
         return normalized.length;
