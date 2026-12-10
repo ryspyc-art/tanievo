@@ -118,5 +118,33 @@ class AwinImporterTests(unittest.TestCase):
             self.assertFalse(output.exists())
 
 
+    def test_restores_published_catalog_when_feed_has_no_valid_offers(self):
+        import json
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            catalog = root / "data" / "catalog"
+            catalog.mkdir(parents=True)
+            (catalog / "products-000.json").write_text(
+                json.dumps({"items": [{"id": "existing-1", "name": "Existing product"}]}),
+                encoding="utf-8",
+            )
+            (catalog / "manifest.json").write_text(
+                json.dumps({"files": [{"file": "products-000.json"}]}),
+                encoding="utf-8",
+            )
+            output = root / "products.json"
+            previous = Path.cwd()
+            try:
+                os.chdir(root)
+                with patch.object(awin, "OUT", output):
+                    self.assertTrue(awin.restore_published_catalog())
+                payload = json.loads(output.read_text(encoding="utf-8"))
+                self.assertEqual(payload["count"], 1)
+                self.assertEqual(payload["items"][0]["id"], "existing-1")
+            finally:
+                os.chdir(previous)
+
+
 if __name__ == "__main__":
     unittest.main()
