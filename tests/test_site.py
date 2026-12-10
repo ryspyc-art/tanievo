@@ -181,6 +181,12 @@ class SiteIntegrityTests(unittest.TestCase):
             with self.subTest(mapping=mapping):
                 self.assertIn(mapping, self.app)
 
+    def test_awin_catalog_deduplicates_by_ean_and_keeps_distinct_variants(self):
+        self.assertIn('const key=ean?"ean:"+ean:"id:"+id;', self.app)
+        self.assertIn('if(product.price<existing.price)', self.app)
+        self.assertNotIn('seenNames.has(nameKey)', self.app)
+        self.assertIn('function normalizeEan(value)', self.app)
+
     def test_live_catalog_loader_is_wired_but_api_is_not_enabled(self):
         self.assertEqual(self.app.splitlines().count("loadLiveCatalog();"), 1)
         self.assertIn("categoryFiles", self.app)
