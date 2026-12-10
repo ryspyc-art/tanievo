@@ -38,8 +38,10 @@ class PublishCatalogTests(unittest.TestCase):
             self.assertEqual(len(manifest["files"]), 2)
             search_manifest = json.loads((catalog_dir / "search-index-manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["searchIndex"], search_manifest)
-            self.assertIn("pr", search_manifest["files"])
-            product_index = json.loads((catalog_dir / search_manifest["files"]["pr"]).read_text(encoding="utf-8"))
+            bucket = publisher.search_index_bucket("produkt")
+            partition_key = f"pr:{bucket}"
+            self.assertIn(partition_key, search_manifest["files"])
+            product_index = json.loads((catalog_dir / search_manifest["files"][partition_key]).read_text(encoding="utf-8"))
             self.assertEqual(set(product_index["produkt"]), {"p1", "p2"})
             self.assertEqual(set(manifest["categoryFiles"]), {"Elektronika", "Dom"})
             self.assertEqual(len(manifest["categoryFiles"]["Elektronika"]), 1)
