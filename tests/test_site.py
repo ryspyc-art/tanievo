@@ -410,6 +410,8 @@ class SiteIntegrityTests(unittest.TestCase):
         self.assertIn("iphone", index["ip"])
         self.assertIn("telefony", index["te"])
         self.assertEqual(index["ip"]["iphone"], {"prod-1": "category-phone-000.json"})
+        self.assertEqual(index["ip"]["iphone_16"], {"prod-1": "category-phone-000.json"})
+        self.assertEqual(index["ip"]["iphone_16_pro"], {"prod-1": "category-phone-000.json"})
 
     def test_catalog_publisher_writes_search_index_manifest(self):
         with tempfile.TemporaryDirectory() as temporary:
