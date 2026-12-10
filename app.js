@@ -799,8 +799,13 @@ async function loadSearchIndexPartition(prefix){
 
 async function searchLiveCatalog(query){
   if(!catalogManifest?.files)return 0;
-  const tokens=[...new Set(normalizeProductIdentityText(query).split(/\s+/).filter(token=>token.length>=2))];
-  if(!tokens.length)return 0;
+  const words=normalizeProductIdentityText(query).split(/\s+/).filter(token=>token.length>=2);
+  if(!words.length)return 0;
+  const termSet=new Set(words);
+  for(let size=2;size<=Math.min(4,words.length);size++){
+    for(let start=0;start<=words.length-size;start++)termSet.add(words.slice(start,start+size).join("_"));
+  }
+  const tokens=[...termSet];
   const prefixes=[...new Set(tokens.map(token=>token.slice(0,2)))];
   const partitions=await Promise.all(prefixes.map(loadSearchIndexPartition));
   const byPrefix=new Map(prefixes.map((prefix,index)=>[prefix,partitions[index]]));
