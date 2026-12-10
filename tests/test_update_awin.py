@@ -41,8 +41,8 @@ class AwinImporterTests(unittest.TestCase):
 
     def test_imports_valid_pln_feed_and_writes_catalog(self):
         csv_data = (
-            "product_name,search_price,currency,aw_deep_link,merchant_name,aw_product_id\n"
-            "Laptop testowy,2499.99,PLN,https://shop.example/laptop,Sklep Test,123\n"
+            "product_name,search_price,currency,aw_deep_link,merchant_name,aw_product_id,ean,mpn,brand_name,product_variant\n"
+            "Laptop testowy,2499.99,PLN,https://shop.example/laptop,Sklep Test,123,5901234123457,ABC-123,Marka Test,16 GB RAM\n"
         )
 
         class FakeResponse:
@@ -75,6 +75,10 @@ class AwinImporterTests(unittest.TestCase):
             self.assertEqual(payload["items"][0]["name"], "Laptop testowy")
             self.assertEqual(payload["items"][0]["price"], 2499.99)
             self.assertEqual(payload["items"][0]["source"], "Awin")
+            self.assertEqual(payload["items"][0]["ean"], "5901234123457")
+            self.assertEqual(payload["items"][0]["modelCode"], "ABC-123")
+            self.assertEqual(payload["items"][0]["brand"], "Marka Test")
+            self.assertEqual(payload["items"][0]["variant"], "16 GB RAM")
 
     def test_product_link_from_unapproved_host_is_skipped(self):
         csv_data = (
