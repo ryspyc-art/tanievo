@@ -202,6 +202,14 @@ class SiteIntegrityTests(unittest.TestCase):
                 self.assertIn("object-src 'none'", content)
                 self.assertIn('name="referrer"', content)
 
+    def test_indexable_coupon_and_real_estate_pages_are_in_sitemap(self):
+        sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
+        for filename in ("kupony.html", "nieruchomosci.html"):
+            with self.subTest(page=filename):
+                page = (ROOT / filename).read_text(encoding="utf-8")
+                self.assertIn('name="robots" content="index,follow"', page)
+                self.assertIn(f"https://tanievo.pl/{filename}", sitemap)
+
     def test_external_new_tab_links_use_noopener(self):
         for filename in sorted(path.name for path in ROOT.glob("*.html")):
             parser = SiteParser()
