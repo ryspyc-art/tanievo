@@ -824,13 +824,16 @@ async function searchLiveCatalog(query){
     candidates=candidates===null?current:new Map([...candidates].filter(([id])=>current.has(id)));
     if(!candidates.size)return 0;
   }
-  let selectedFiles=[...new Set(candidates.values())].sort();const wasLimited=selectedFiles.length>30;
+  const fileMatches=new Map();
+  for(const file of candidates.values())fileMatches.set(file,(fileMatches.get(file)||0)+1);
+  let selectedFiles=[...fileMatches.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([file])=>file);
+  const wasLimited=selectedFiles.length>30;
   if(wasLimited)selectedFiles=selectedFiles.slice(0,30);
   const selected=new Set(selectedFiles);
   const entries=(catalogManifest.files||[]).filter(entry=>selected.has(entry.file));
   const loaded=await loadLiveCatalogFiles(entries);
   const status=document.getElementById("catalogStatus");
-  if(wasLimited&&status)status.textContent="Fraza pasuje do wielu części katalogu. Załadowano pierwsze 30; doprecyzuj wyszukiwanie, aby zawęzić wyniki.";
+  if(wasLimited&&status)status.textContent="Fraza pasuje do wielu części katalogu. Załadowano 30 części z największą liczbą dopasowań; doprecyzuj wyszukiwanie, aby zawęzić wyniki.";
   return loaded;
 }
 async function loadNextLiveCategoryPage(){
