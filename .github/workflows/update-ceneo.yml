@@ -37,7 +37,7 @@ jobs:
       - name: Pobierz produkty z feedu Awin (jeśli skonfigurowano dostęp)
         env:
           AWIN_FEED_URL: ${{ secrets.AWIN_FEED_URL }}
-          AWIN_FEED_ALLOWED_HOSTS: ${{ vars.AWIN_FEED_ALLOWED_HOSTS }}
+          AWIN_FEED_ALLOWED_HOSTS: productdata.awin.com
           AWIN_ALLOWED_PRODUCT_HOSTS: ${{ vars.AWIN_ALLOWED_PRODUCT_HOSTS }}
           AWIN_ALLOWED_IMAGE_HOSTS: ${{ vars.AWIN_ALLOWED_IMAGE_HOSTS }}
         run: python3 scripts/update_awin.py
