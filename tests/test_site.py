@@ -342,6 +342,10 @@ class SiteIntegrityTests(unittest.TestCase):
         self.assertIn('updateGoogleConsent(false)', consent)
         self.assertIn('updateGoogleConsent(true)', consent)
 
+    def test_ga4_uses_detected_network_for_affiliate_classification(self):
+        consent = (ROOT / "ga4-consent.js").read_text(encoding="utf-8")
+        self.assertIn('context.affiliate_network !== "direct"', consent)
+
     def test_ga4_classifies_tracked_ceneo_links_as_affiliate(self):
         consent = (ROOT / "ga4-consent.js").read_text(encoding="utf-8")
         self.assertIn('tracking.has("cid") && tracking.has("pid")', consent)
