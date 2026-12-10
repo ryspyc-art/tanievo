@@ -26,6 +26,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Przywróć pełny katalog sprzed testowego importu Awin
+        run: git restore --source=d669d81de282567c8f55d31dfab5a6622605c332 -- data/catalog
+
       - name: Sprawdź składnię i testy importerów
         run: |
           python3 -m py_compile scripts/update_ceneo.py scripts/update_awin.py scripts/update_price_history.py
