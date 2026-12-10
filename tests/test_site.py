@@ -406,10 +406,10 @@ class SiteIntegrityTests(unittest.TestCase):
             "id": "prod-1", "name": "Żółty iPhone 16 Pro", "brand": "Apple",
             "merchant": "Sklep Łódź", "category": "Telefony",
         }, "category-phone-000.json")
-        self.assertIn("zol", index["z"])
-        self.assertIn("iph", index["i"])
-        self.assertIn("tel", index["t"])
-        self.assertEqual(index["i"]["iph"], {"prod-1": "category-phone-000.json"})
+        self.assertIn("zol", index["zo"])
+        self.assertIn("iphone", index["ip"])
+        self.assertIn("telefony", index["te"])
+        self.assertEqual(index["ip"]["iphone"], {"prod-1": "category-phone-000.json"})
 
     def test_catalog_publisher_writes_search_index_manifest(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -426,8 +426,8 @@ class SiteIntegrityTests(unittest.TestCase):
             search_manifest = json.loads((catalog / "search-index-manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["count"], 2)
             self.assertEqual(manifest["searchIndex"], search_manifest)
-            phone_index = json.loads((catalog / search_manifest["files"]["i"]).read_text(encoding="utf-8"))
-            self.assertTrue(phone_index["iph"][0][1].startswith("category-"))
+            phone_index = json.loads((catalog / search_manifest["files"]["ip"]).read_text(encoding="utf-8"))
+            self.assertEqual(phone_index["iphone"]["1"], "category-" + __import__("hashlib").sha256("Telefony".encode()).hexdigest()[:10] + "-000.json")
             self.assertEqual(search_manifest["minPrefixLength"], 2)
 
 if __name__ == "__main__":
