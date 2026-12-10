@@ -8,3 +8,4 @@ Regenerate product-level search postings for precise global search.
 Build compact exact-token search index in two-character partitions.
 Rebuild compact exact-token index after partition writer fix.
 Publish the verified compact search index after all unit tests pass.
+Rebuild compact search index with multiword phrase postings.
