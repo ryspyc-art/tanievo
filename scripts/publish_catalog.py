@@ -18,7 +18,7 @@ SEARCH_INDEX_MAX_PREFIX = 12
 
 
 def normalize_search_text(value):
-    text = unicodedata.normalize("NFKD", str(value or "").lower())
+    text = unicodedata.normalize("NFKD", str(value or "").lower().replace("ł", "l"))
     text = "".join(char for char in text if not unicodedata.combining(char))
     return re.findall(r"[a-z0-9]+", text)
 
