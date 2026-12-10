@@ -24,7 +24,7 @@ def normalize_search_text(value):
 
 
 def add_search_index_entry(index, item, filename):
-    """Map normalized token prefixes to the product shards containing them."""
+    """Map normalized full tokens to product IDs and their catalog shards."""
     fields = (item.get("name"), item.get("brand"), item.get("merchant"), item.get("store"), item.get("category"))
     tokens = {token for field in fields for token in normalize_search_text(field)}
     for token in tokens:
@@ -39,8 +39,8 @@ def publish_search_index(index):
     files = {}
     for prefix, entries in sorted(index.items()):
         name = f"search-index-{prefix.encode('utf-8').hex()}.json"
-        write_json(CATALOG_DIR / name, {prefix: [[product_id, filename] for product_id, filename in sorted(postings.items())] for prefix, postings in sorted(entries.items())})
-        files[letter] = name
+        write_json(CATALOG_DIR / name, {token: postings for token, postings in sorted(entries.items())})
+        files[prefix] = name
     manifest = {"version": 2, "minPrefixLength": SEARCH_INDEX_MIN_PREFIX, "maxPrefixLength": 0, "files": files}
     write_json(CATALOG_DIR / "search-index-manifest.json", manifest)
     return manifest
