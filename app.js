@@ -784,14 +784,14 @@ async function loadLiveCategoryNames(names){
 
 let searchIndexManifestPromise=null;
 const searchIndexPartitionPromises=new Map();
-async function loadSearchIndexPartition(letter){
+async function loadSearchIndexPartition(prefix){
   if(!searchIndexManifestPromise)searchIndexManifestPromise=fetch("./data/catalog/search-index-manifest.json",{cache:"force-cache"})
     .then(response=>{if(!response.ok)throw new Error("Brak indeksu wyszukiwania");return response.json();});
-  const manifest=await searchIndexManifestPromise;const filename=manifest?.files?.[letter];
+  const manifest=await searchIndexManifestPromise;const filename=manifest?.files?.[prefix];
   if(!filename)return {};
   if(!searchIndexPartitionPromises.has(filename)){
     const task=fetch("./data/catalog/"+encodeURIComponent(filename),{cache:"force-cache"})
-      .then(response=>{if(!response.ok)throw new Error("Nie udało się pobrać indeksu "+letter);return response.json();});
+      .then(response=>{if(!response.ok)throw new Error("Nie udało się pobrać indeksu "+prefix);return response.json();});
     searchIndexPartitionPromises.set(filename,task);
   }
   return searchIndexPartitionPromises.get(filename);
@@ -801,13 +801,21 @@ async function searchLiveCatalog(query){
   if(!catalogManifest?.files)return 0;
   const tokens=[...new Set(normalizeProductIdentityText(query).split(/\s+/).filter(token=>token.length>=2))];
   if(!tokens.length)return 0;
-  const letters=[...new Set(tokens.map(token=>token[0]))];
-  const partitions=await Promise.all(letters.map(loadSearchIndexPartition));
-  const byLetter=new Map(letters.map((letter,index)=>[letter,partitions[index]]));
+  const prefixes=[...new Set(tokens.map(token=>token.slice(0,2)))];
+  const partitions=await Promise.all(prefixes.map(loadSearchIndexPartition));
+  const byPrefix=new Map(prefixes.map((prefix,index)=>[prefix,partitions[index]]));
   let candidates=null;
   for(const token of tokens){
-    const postings=byLetter.get(token[0])?.[token.slice(0,12)]||[];if(!postings.length)return 0;
-    const current=new Map(postings);
+    const partition=byPrefix.get(token.slice(0,2))||{};
+    let postings=partition[token];
+    if(!postings){
+      postings={};
+      for(const [indexedToken,items] of Object.entries(partition)){
+        if(indexedToken.startsWith(token))Object.assign(postings,items);
+      }
+    }
+    const ids=Object.entries(postings||{});if(!ids.length)return 0;
+    const current=new Map(ids);
     candidates=candidates===null?current:new Map([...candidates].filter(([id])=>current.has(id)));
     if(!candidates.size)return 0;
   }
