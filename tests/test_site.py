@@ -186,11 +186,12 @@ class SiteIntegrityTests(unittest.TestCase):
             with self.subTest(mapping=mapping):
                 self.assertIn(mapping, self.app)
 
-    def test_awin_catalog_deduplicates_by_ean_or_product_fingerprint(self):
+    def test_awin_catalog_deduplicates_only_with_strong_product_identity(self):
         self.assertIn('function liveProductFingerprint(item)', self.app)
-        self.assertIn('const keys=["fingerprint:"+fingerprint]', self.app)
+        self.assertIn('if(normalizeProductIdentityText(item.modelCode))keys.push("fingerprint:"+fingerprint)', self.app)
         self.assertIn('if(ean)keys.push("ean:"+ean)', self.app)
-        self.assertIn('liveByFingerprint.get(liveProductFingerprint({', self.app)
+        self.assertIn('keys.push("id:"+id)', self.app)
+        self.assertIn('normalizeProductIdentityText(product.modelCode)?liveByFingerprint.get', self.app)
         self.assertIn('if(product.price<existing.price)', self.app)
         self.assertIn('function normalizeEan(value)', self.app)
         self.assertIn('normalizeProductIdentityText(item?.variant)', self.app)

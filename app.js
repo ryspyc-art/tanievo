@@ -708,8 +708,11 @@ function normalizeLiveItems(items,fetchedAt){
     if(!Number.isFinite(updated)||now-updated<0||now-updated>maxAgeMs||!isUsableImportedOffer(item))continue;
     const ean=normalizeEan(item.ean||item.gtin);
     const fingerprint=liveProductFingerprint(item);
-    const keys=["fingerprint:"+fingerprint];
+    const keys=[];
+    if(normalizeProductIdentityText(item.modelCode))keys.push("fingerprint:"+fingerprint);
     if(ean)keys.push("ean:"+ean);
+    // Bez EAN i kodu modelu zachowujemy osobne rekordy feedu.
+    keys.push("id:"+id);
     const originalCategory=typeof item.category==="string"?item.category:"Inne";
     const n=String(item.name).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
     let category=normalizeCategory(originalCategory);
@@ -758,18 +761,20 @@ async function loadLiveCategoryNames(names){
         const liveByFingerprint=new Map();
         for(const existing of products.filter(product=>product.source==="Awin")){
           if(existing.ean)liveByEan.set(normalizeEan(existing.ean),existing);
-          liveByFingerprint.set(liveProductFingerprint({
-            name:existing.name,merchant:existing.store,image:existing.image,
-            modelCode:existing.modelCode,variant:existing.variant
-          }),existing);
+          if(normalizeProductIdentityText(existing.modelCode)){
+            liveByFingerprint.set(liveProductFingerprint({
+              name:existing.name,merchant:existing.store,image:existing.image,
+              modelCode:existing.modelCode,variant:existing.variant
+            }),existing);
+          }
         }
         for(const product of normalized){
           if(ids.has(String(product.id)))continue;
           const existing=(product.ean?liveByEan.get(product.ean):null)||
-            liveByFingerprint.get(liveProductFingerprint({
+            (normalizeProductIdentityText(product.modelCode)?liveByFingerprint.get(liveProductFingerprint({
               name:product.name,merchant:product.store,image:product.image,
               modelCode:product.modelCode,variant:product.variant
-            }));
+            })):null);
           if(existing){
             if(product.price<existing.price)Object.assign(existing,product);
             continue;
@@ -777,10 +782,12 @@ async function loadLiveCategoryNames(names){
           products.push(product);
           ids.add(String(product.id));
           if(product.ean)liveByEan.set(product.ean,product);
-          liveByFingerprint.set(liveProductFingerprint({
-            name:product.name,merchant:product.store,image:product.image,
-            modelCode:product.modelCode,variant:product.variant
-          }),product);
+          if(normalizeProductIdentityText(product.modelCode)){
+            liveByFingerprint.set(liveProductFingerprint({
+              name:product.name,merchant:product.store,image:product.image,
+              modelCode:product.modelCode,variant:product.variant
+            }),product);
+          }
         }
         loadedCatalogFiles.add(entry.file);
         return normalized.length;
