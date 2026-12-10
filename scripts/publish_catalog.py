@@ -30,7 +30,7 @@ def add_search_index_entry(index, item, filename):
     for token in tokens:
         for length in range(SEARCH_INDEX_MIN_PREFIX, min(len(token), SEARCH_INDEX_MAX_PREFIX) + 1):
             prefix = token[:length]
-            index.setdefault(prefix[0], {}).setdefault(prefix, set()).add(filename)
+            index.setdefault(prefix[0], {}).setdefault(prefix, {})[str(item.get("id"))] = filename
 
 
 def publish_search_index(index):
@@ -38,7 +38,7 @@ def publish_search_index(index):
     files = {}
     for letter, entries in sorted(index.items()):
         name = f"search-index-{ord(letter):x}.json"
-        write_json(CATALOG_DIR / name, {prefix: sorted(shards) for prefix, shards in sorted(entries.items())})
+        write_json(CATALOG_DIR / name, {prefix: [[product_id, filename] for product_id, filename in sorted(postings.items())] for prefix, postings in sorted(entries.items())})
         files[letter] = name
     manifest = {"version": 1, "minPrefixLength": SEARCH_INDEX_MIN_PREFIX, "maxPrefixLength": SEARCH_INDEX_MAX_PREFIX, "files": files}
     write_json(CATALOG_DIR / "search-index-manifest.json", manifest)
