@@ -111,11 +111,16 @@ class AwinImporterTests(unittest.TestCase):
                 "AWIN_FEED_ALLOWED_HOSTS": "feed.example",
                 "AWIN_ALLOWED_PRODUCT_HOSTS": "shop.example",
             }
-            with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \
-                 patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()):
-                with self.assertRaises(RuntimeError):
-                    awin.main()
-            self.assertFalse(output.exists())
+            previous = Path.cwd()
+            try:
+                os.chdir(directory)
+                with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \
+                     patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()):
+                    with self.assertRaises(RuntimeError):
+                        awin.main()
+                self.assertFalse(output.exists())
+            finally:
+                os.chdir(previous)
 
 
     def test_restores_published_catalog_when_feed_has_no_valid_offers(self):
