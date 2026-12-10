@@ -1,3 +1,4 @@
 Manual catalog rebuild triggered after Awin test isolation fix.
 Recovery fix: preserve the last published catalog when AWIN_FEED_URL is absent; rebuild shards from manifest.
 Awin feed activation verification after AWIN_FEED_URL secret update.
+Restore full published catalog and merge fresh Awin feed.
