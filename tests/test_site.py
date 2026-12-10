@@ -409,7 +409,7 @@ class SiteIntegrityTests(unittest.TestCase):
         self.assertIn("zol", index["z"])
         self.assertIn("iph", index["i"])
         self.assertIn("tel", index["t"])
-        self.assertEqual(index["i"]["iph"], {"category-phone-000.json"})
+        self.assertEqual(index["i"]["iph"], {"Żółty iPhone 16 Pro": "category-phone-000.json"})
 
     def test_catalog_publisher_writes_search_index_manifest(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -427,7 +427,7 @@ class SiteIntegrityTests(unittest.TestCase):
             self.assertEqual(manifest["count"], 2)
             self.assertEqual(manifest["searchIndex"], search_manifest)
             phone_index = json.loads((catalog / search_manifest["files"]["i"]).read_text(encoding="utf-8"))
-            self.assertTrue(phone_index["iph"][0].startswith("category-"))
+            self.assertTrue(phone_index["iph"][0][1].startswith("category-"))
             self.assertEqual(search_manifest["minPrefixLength"], 2)
 
 if __name__ == "__main__":
