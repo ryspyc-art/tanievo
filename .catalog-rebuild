@@ -1,1 +1,2 @@
 Manual catalog rebuild triggered after Awin test isolation fix.
+Recovery fix: preserve the last published catalog when AWIN_FEED_URL is absent; rebuild shards from manifest.
