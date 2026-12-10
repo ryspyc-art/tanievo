@@ -194,6 +194,9 @@ def main():
             pass
 
     added = 0
+    image_source_count = 0
+    image_host_counts = {}
+    image_accepted_count = 0
     now = datetime.now(timezone.utc).isoformat()
     for row in reader:
         name = first(row, "product_name", "productname", "name", "title")
@@ -203,7 +206,17 @@ def main():
         url = validated_https_url(raw_url, product_hosts)
         merchant = first(row, "merchant_name", "advertiser_name", "merchant", "advertiser")
         raw_image = first(row, "merchant_image_url", "image_url", "image", "aw_image_url")
+        if raw_image:
+            image_source_count += 1
+            try:
+                image_host = (urllib.parse.urlsplit(raw_image).hostname or "").lower().rstrip(".")
+            except ValueError:
+                image_host = ""
+            if image_host:
+                image_host_counts[image_host] = image_host_counts.get(image_host, 0) + 1
         image = validated_https_url(raw_image, image_hosts) if image_hosts else ""
+        if image:
+            image_accepted_count += 1
         category_raw = first(row, "merchant_category", "category_name", "category", "category_name_path")
         product_id = first(row, "aw_product_id", "product_id", "id", "ean")
         ean = first(row, "ean", "gtin", "product_ean", "barcode")
@@ -263,6 +276,10 @@ def main():
     }
     OUT.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Feed Awin: dodano/zaktualizowano {added} produktów; łącznie {len(existing)}.")
+    print(
+        f"Awin obrazy: {image_accepted_count}/{image_source_count} zaakceptowanych; "
+        f"domeny źródłowe: {', '.join(f'{host} ({count})' for host, count in sorted(image_host_counts.items())) or 'brak'}."
+    )
     return 0
 
 
