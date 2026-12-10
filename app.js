@@ -514,9 +514,9 @@ function buildCategoryNavigation(){
     tile.dataset.productCount=String(n);
   });
   const statusCount=document.getElementById("catalogStatusCount");
-  if(statusCount)statusCount.textContent=catalogManifest?.count??products.length;
+  if(statusCount)statusCount.textContent=catalogManifest ? Number(catalogManifest.count).toLocaleString("pl-PL") : products.length;
   const note=document.querySelector(".demo-note");
-  if(note)note.textContent=catalogManifest?Number(catalogManifest.count).toLocaleString("pl-PL")+" produktów — wybierz kategorię, aby pobrać jej oferty":products.length+" produktów w katalogu";
+  if(note)note.textContent=catalogManifest?Number(catalogManifest.count).toLocaleString("pl-PL")+" rekordów katalogowych — wybierz kategorię, aby pobrać jej pozycje":products.length+" pozycji katalogowych";
   const categoryGrid=document.querySelector(".category-grid");
   if(categoryGrid){
     const visibleTiles=categoryGrid.querySelectorAll("[data-category-jump]:not([hidden])").length;
