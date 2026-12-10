@@ -35,6 +35,10 @@ def first(row, *keys):
 def category_for(value):
     n = str(value).lower()
     if any(x in n for x in ("motoryzacja", "samochod", "motocykl", "opon", "auto parts")): return "Motoryzacja"
+    if any(x in n for x in ("monitor", "display", "wyświetlacz")): return "Monitory"
+    if any(x in n for x in ("desktop", "komputer stacjonarny", "pc tower")): return "Komputery stacjonarne"
+    if any(x in n for x in ("laptop", "notebook", "chromebook", "komputer przenośny")): return "Laptopy"
+    if any(x in n for x in ("accessories", "peripherals", "akcesoria", "peryferia", "fotel gaming")): return "Akcesoria komputerowe"
     if any(x in n for x in ("akcesoria do telefonów", "telefon komórk", "smartfon")): return "Telefony"
     if any(x in n for x in ("elektronika użytkowa", "elektronika samochodowa", "komputer", "computer", "electronics", "elektronika")): return "Elektronika"
     if any(x in n for x in ("światła i oświetlenie", "oświetlenie", "lampy", "żarówk", "latarki")): return "Oświetlenie"
@@ -206,6 +210,10 @@ def main():
         except ValueError:
             continue
         if not name or price <= 0 or currency != "PLN" or not url or not merchant:
+            continue
+        # Exclude non-product service/warranty SKUs from the public shopping catalog.
+        name_lower = name.casefold()
+        if any(term in name_lower for term in ("gwarancj", "serwis gwarancyjny", "care plus", "ubezpieczenie", "instalacja")):
             continue
         if not product_id:
             product_id = hashlib.sha256((merchant + "|" + name + "|" + url).encode("utf-8")).hexdigest()[:20]
