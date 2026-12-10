@@ -784,36 +784,57 @@ async function loadLiveCategoryNames(names){
 
 let searchIndexManifestPromise=null;
 const searchIndexPartitionPromises=new Map();
-async function loadSearchIndexPartition(prefix){
+async function getSearchIndexManifest(){
   if(!searchIndexManifestPromise)searchIndexManifestPromise=fetch("./data/catalog/search-index-manifest.json",{cache:"force-cache"})
     .then(response=>{if(!response.ok)throw new Error("Brak indeksu wyszukiwania");return response.json();});
-  const manifest=await searchIndexManifestPromise;const filename=manifest?.files?.[prefix];
-  if(!filename)return {};
+  return searchIndexManifestPromise;
+}
+async function fetchSearchIndexFile(filename){
   if(!searchIndexPartitionPromises.has(filename)){
     const task=fetch("./data/catalog/"+encodeURIComponent(filename),{cache:"force-cache"})
-      .then(response=>{if(!response.ok)throw new Error("Nie udało się pobrać indeksu "+prefix);return response.json();});
+      .then(response=>{if(!response.ok)throw new Error("Nie udało się pobrać indeksu "+filename);return response.json();});
     searchIndexPartitionPromises.set(filename,task);
   }
   return searchIndexPartitionPromises.get(filename);
 }
-
+async function loadSearchIndexPartition(token){
+  const manifest=await getSearchIndexManifest();
+  const prefix=token.slice(0,2);
+  if(manifest?.version>=3){
+    const bucket=[...token].reduce((sum,char)=>sum+char.charCodeAt(0),0)%Number(manifest.bucketCount||16);
+    const filename=manifest?.files?.[prefix+":"+bucket];
+    return filename?fetchSearchIndexFile(filename):{};
+  }
+  const filename=manifest?.files?.[prefix];
+  return filename?fetchSearchIndexFile(filename):{};
+}
+async function loadSearchIndexPrefix(prefix){
+  const manifest=await getSearchIndexManifest();
+  if(manifest?.version>=3){
+    const filenames=Object.entries(manifest.files||{}).filter(([key])=>key.startsWith(prefix+":")).map(([,filename])=>filename);
+    const parts=await Promise.all(filenames.map(fetchSearchIndexFile));
+    return Object.assign({},...parts);
+  }
+  const filename=manifest?.files?.[prefix];
+  return filename?fetchSearchIndexFile(filename):{};
+}
 async function searchLiveCatalog(query){
   if(!catalogManifest?.files)return 0;
-  const words=normalizeProductIdentityText(query).split(/\s+/).filter(token=>token.length>=2);
+  const words=normalizeProductIdentityText(query).split(/\\s+/).filter(token=>token.length>=2);
   if(!words.length)return 0;
   const termSet=new Set(words);
   for(let size=2;size<=Math.min(4,words.length);size++){
     for(let start=0;start<=words.length-size;start++)termSet.add(words.slice(start,start+size).join("_"));
   }
   const tokens=[...termSet];
-  const prefixes=[...new Set(tokens.map(token=>token.slice(0,2)))];
-  const partitions=await Promise.all(prefixes.map(loadSearchIndexPartition));
-  const byPrefix=new Map(prefixes.map((prefix,index)=>[prefix,partitions[index]]));
+  const partitions=await Promise.all(tokens.map(loadSearchIndexPartition));
+  const byToken=new Map(tokens.map((token,index)=>[token,partitions[index]]));
   let candidates=null;
   for(const token of tokens){
-    const partition=byPrefix.get(token.slice(0,2))||{};
+    let partition=byToken.get(token)||{};
     let postings=partition[token];
     if(!postings){
+      partition=await loadSearchIndexPrefix(token.slice(0,2));
       postings={};
       for(const [indexedToken,items] of Object.entries(partition)){
         if(indexedToken.startsWith(token))Object.assign(postings,items);
