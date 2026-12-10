@@ -242,7 +242,14 @@ def main():
         added += 1
 
     if not added and not existing:
-        raise RuntimeError("Feed Awin nie zawiera poprawnych ofert. Nie tworzę pustego katalogu.")
+        print(
+            "Feed Awin nie dostarczył żadnej poprawnej oferty; "
+            "przywracam ostatni opublikowany katalog zamiast tworzyć pusty.",
+            file=sys.stderr,
+        )
+        if restore_published_catalog():
+            return 0
+        raise RuntimeError("Feed Awin nie zawiera poprawnych ofert, a katalogu archiwalnego nie można odtworzyć.")
     output = {
         "source": " + ".join(sorted({item.get("source", "Partner") for item in existing.values()})),
         "fetchedAt": now,
@@ -258,5 +265,7 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except Exception as exc:
-        print("Błąd importu feedu Awin (" + type(exc).__name__ + "). Sprawdź dostęp, konfigurację allowlisty, format CSV i uprawnienia feedu.", file=sys.stderr)
+        # RuntimeError messages in this importer are authored diagnostics and do not include feed URLs or API keys.
+        detail = str(exc) if isinstance(exc, RuntimeError) else type(exc).__name__
+        print("Błąd importu feedu Awin: " + detail, file=sys.stderr)
         raise SystemExit(1)
