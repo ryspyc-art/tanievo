@@ -406,7 +406,7 @@ class SiteIntegrityTests(unittest.TestCase):
             "id": "prod-1", "name": "Żółty iPhone 16 Pro", "brand": "Apple",
             "merchant": "Sklep Łódź", "category": "Telefony",
         }, "category-phone-000.json")
-        self.assertIn("zol", index["zo"])
+        self.assertIn("zolty", index["zo"])
         self.assertIn("iphone", index["ip"])
         self.assertIn("telefony", index["te"])
         self.assertEqual(index["ip"]["iphone"], {"prod-1": "category-phone-000.json"})
