@@ -663,8 +663,9 @@ async function loadAmazonOffers() {
   }
 }
 
-function normalizeOfferNameKey(value){
-  return String(value||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+function normalizeEan(value){
+  const digits=String(value||"").replace(/\D/g,"");
+  return [8,12,13,14].includes(digits.length)?digits:"";
 }
 function isUsableImportedOffer(item){
   if(!item||typeof item.name!=="string")return false;
@@ -673,21 +674,22 @@ function isUsableImportedOffer(item){
   if(!item.image||!safeProductUrl(item.image))return false;
   if(!safeProductUrl(item.productUrl))return false;
   if(!Number.isFinite(Number(item.price))||Number(item.price)<1||Number(item.price)>100000)return false;
-  // Only keep imported offers with a recognized Polish-facing merchant label.
   return typeof item.merchant==="string"&&item.merchant.trim()==="AliExpress PL";
 }
 function normalizeLiveItems(items,fetchedAt){
-  const now=Date.now(),maxAgeMs=72*60*60*1000,seenNames=new Set(products.map(p=>normalizeOfferNameKey(p.name)));
-  const accepted=[];
+  const now=Date.now(),maxAgeMs=72*60*60*1000;
+  const existingIds=new Set(products.map(product=>String(product.id)));
+  const candidates=new Map();
   for(const item of items){
     if(!item||!item.updatedAt)continue;
+    const id=String(item.id||"").trim();
+    if(!id||existingIds.has(id))continue;
     const updated=Date.parse(item.updatedAt);
     if(!Number.isFinite(updated)||now-updated<0||now-updated>maxAgeMs||!isUsableImportedOffer(item))continue;
-    const nameKey=normalizeOfferNameKey(item.name);
-    if(!nameKey||seenNames.has(nameKey))continue;
-    seenNames.add(nameKey);
+    const ean=normalizeEan(item.ean||item.gtin);
+    const key=ean?"ean:"+ean:"id:"+id;
     const originalCategory=typeof item.category==="string"?item.category:"Inne";
-    const n=normalizeOfferNameKey(item.name);
+    const n=String(item.name).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
     let category=normalizeCategory(originalCategory);
     if(/smartfon|telefon|iphone|galaxy [aszm]|redmi note|pixel [0-9]/.test(n))category="Telefony";
     else if(/telewizor|qled|oled|soundbar/.test(n))category="Elektronika";
@@ -697,9 +699,23 @@ function normalizeLiveItems(items,fetchedAt){
     else if(/lamp|zarowk|oswiet|latark/.test(n))category="Oświetlenie";
     else if(/lego|zabaw|klock|pluszak|lalka/.test(n))category="Zabawki";
     else if(/ekspres do kaw|frytkownic|odkurzacz|toster|czajnik|blender|robot sprz/.test(n))category="AGD";
-    accepted.push({id:String(item.id),name:item.name.trim(),category,price:Number(item.price),store:item.merchant,productUrl:item.productUrl,image:item.image,updatedAt:item.updatedAt||fetchedAt||"",availability:typeof item.availability==="string"?item.availability:"Sprawdź u sprzedawcy",linkType:"affiliate",icon:"🛍️"});
+    const candidate={
+      id,name:item.name.trim(),category,price:Number(item.price),store:item.merchant,
+      productUrl:item.productUrl,image:item.image,updatedAt:item.updatedAt||fetchedAt||"",
+      availability:typeof item.availability==="string"?item.availability:"Sprawdź u sprzedawcy",
+      linkType:"affiliate",icon:"🛍️",source:"Awin"
+    };
+    if(ean)candidate.ean=ean;
+    if(item.modelCode)candidate.modelCode=String(item.modelCode).trim();
+    if(item.brand)candidate.brand=String(item.brand).trim();
+    if(item.variant)candidate.variant=String(item.variant).trim();
+    const previous=candidates.get(key);
+    if(!previous||candidate.price<previous.price||
+      (candidate.price===previous.price&&Date.parse(candidate.updatedAt)>Date.parse(previous.updatedAt))){
+      candidates.set(key,candidate);
+    }
   }
-  return accepted;
+  return [...candidates.values()];
 }
 async function loadLiveCategoryNames(names){
   if(!catalogManifest?.categoryFiles)return 0;
@@ -716,7 +732,20 @@ async function loadLiveCategoryNames(names){
       .then(payload=>{
         const normalized=normalizeLiveItems(Array.isArray(payload.items)?payload.items:[],catalogManifest.generatedAt);
         const ids=new Set(products.map(product=>String(product.id)));
-        products.push(...normalized.filter(product=>!ids.has(String(product.id))));
+        const liveByEan=new Map(products
+          .filter(product=>product.source==="Awin"&&product.ean)
+          .map(product=>[normalizeEan(product.ean),product]));
+        for(const product of normalized){
+          if(ids.has(String(product.id)))continue;
+          const existing=product.ean?liveByEan.get(product.ean):null;
+          if(existing){
+            if(product.price<existing.price)Object.assign(existing,product);
+            continue;
+          }
+          products.push(product);
+          ids.add(String(product.id));
+          if(product.ean)liveByEan.set(product.ean,product);
+        }
         loadedCatalogFiles.add(entry.file);
         return normalized.length;
       })
@@ -796,7 +825,7 @@ function comparisonPanel(product) {
     <div class="comparison-content">
     <p class="comparison-summary">${escapeHTML(summary)}</p>
     <div class="comparison-stores">
-      <div class="comparison-store"><span class="comparison-store-name">Amazon</span><strong>${amazon === null ? "Sprawdź cenę" : money(amazon)}</strong><a href="${escapeHTML(getAmazonUrl(product))}" target="_blank" rel="sponsored nofollow noopener noreferrer">Zobacz ofertę ↗</a></div>
+      <div class="comparison-store"><span class="comparison-store-name">Amazon</span><strong>${amazon === null ? "Sprawdź cenę" : money(amazon)}</strong><a href="${escapeHTML(getAmazonUrl(product))}" target="_blank" rel="${product.linkType === "affiliate" ? "sponsored nofollow noopener noreferrer" : "nofollow noopener noreferrer"}">Zobacz ofertę ↗</a></div>
       <div class="comparison-store"><span class="comparison-store-name">Ceneo</span><strong>${ceneo === null ? "Sprawdź cenę" : money(ceneo)}</strong><a href="${escapeHTML(getCeneoUrl(product))}" target="_blank" rel="nofollow noopener noreferrer">Zobacz oferty ↗</a></div>
     </div>
     ${isAppleProduct ? `<div class="comparison-store partner-store"><span class="comparison-store-name">Lantre · autoryzowany sklep Apple</span><strong>Oferta Apple</strong><a href="https://webep1.com/c/13508/6aecbf4b2777780c42e8ebd9?r=aHR0cHM6Ly9pcW8ubGFudHJlLnBsLz9QNTExNzQ5NTdGMDYxMTkxJnJlZGlyPWh0dHBzOi8vbGFudHJlLnBsLw" target="_blank" rel="sponsored nofollow noopener noreferrer">Przejdź do Lantre ↗</a></div>` : ""}
@@ -843,7 +872,7 @@ function render() {
         <button class="fav ${saved ? "saved" : ""}" data-fav="${escapeHTML(String(product.id))}" aria-label="${saved ? "Usuń z" : "Dodaj do"} ulubionych: ${safeName}" aria-pressed="${saved}">${saved ? "♥" : "♡"}</button>
       </div>
       <div class="product-category">${safeCategory}</div>
-      <h3><a class="product-title-link" href="${escapeHTML(getPrimaryProductUrl(product))}" target="_blank" rel="${product.linkType === "affiliate" ? "sponsored nofollow noopener noreferrer" : "nofollow noopener noreferrer"}">${safeName} <span aria-hidden="true">↗</span></a></h3>
+      <h3><a class="product-title-link" href="${escapeHTML(getPrimaryProductUrl(product))}" target="_blank" rel="sponsored nofollow noopener noreferrer">${safeName} <span aria-hidden="true">↗</span></a></h3>
       ${Number.isFinite(product.price) ? `<div class="price-row"><span class="price">${money(product.price)}</span></div>${product.priceSource || product.priceCheckedAt || product.linkType === "comparison" ? `<div class="demo-price-note">${product.linkType === "comparison" ? "Cena orientacyjna · " : ""}${escapeHTML(product.priceSource || "Cena sprawdzona")}${product.priceCheckedAt ? " · sprawdzono: " + escapeHTML(product.priceCheckedAt) : ""}</div>` : ""}` : `<div class="demo-price-note">${product.priceSource ? "Cena niepotwierdzona — sprawdź u sprzedawcy" : "Sprawdź aktualną cenę u partnera"}</div>`}
       <div class="store">${safeStore} · ${product.linkType === "paused" ? "oferta chwilowo niedostępna" : product.linkType === "search" ? "wyszukiwanie produktu" : product.linkType === "comparison" ? "porównanie cen" : product.linkType === "affiliate" ? "link partnerski" : product.productUrl ? "link zewnętrzny" : "weryfikacja linku w toku"}</div>
       ${liveCatalog && product.availability ? `<div class="store">Dostępność: ${escapeHTML(product.availability)}</div>` : ""}
