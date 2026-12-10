@@ -325,5 +325,21 @@ class SiteIntegrityTests(unittest.TestCase):
         self.assertIn("Sprawdź ofertę", script)
         self.assertIn(".deal-product img", (ROOT / "style.css").read_text(encoding="utf-8"))
 
+
+    def test_every_public_page_has_pageview_and_outbound_analytics(self):
+        for filename in sorted(path.name for path in ROOT.glob("*.html")):
+            content = (ROOT / filename).read_text(encoding="utf-8")
+            with self.subTest(page=filename):
+                self.assertIn('data-goatcounter="https://tanievo.goatcounter.com/count"', content)
+                self.assertIn('src="/tanievo-analytics.js"', content)
+
+    def test_goatcounter_classifies_supported_affiliate_networks(self):
+        script = (ROOT / "tanievo-analytics.js").read_text(encoding="utf-8")
+        for network in ("awin", "webe", "tmlead", "amazon", "ceneo"):
+            with self.subTest(network=network):
+                self.assertIn('return "' + network + '"', script)
+        self.assertIn('path: "/klik/" + network', script)
+        self.assertIn('no_session: true', script)
+
 if __name__ == "__main__":
     unittest.main()
