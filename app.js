@@ -663,31 +663,33 @@ async function loadAmazonOffers() {
   }
 }
 
-function normalizeOfferNameKey(value){
-  return String(value||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+function normalizeEan(value){
+  const digits=String(value||"").replace(/\\D/g,"");
+  return [8,12,13,14].includes(digits.length)?digits:"";
 }
 function isUsableImportedOffer(item){
   if(!item||typeof item.name!=="string")return false;
   const name=item.name.trim();
-  if(name.length<8||name.length>180||/[\u0000-\u001f]/.test(name))return false;
+  if(name.length<8||name.length>180||/[\\u0000-\\u001f]/.test(name))return false;
   if(!item.image||!safeProductUrl(item.image))return false;
   if(!safeProductUrl(item.productUrl))return false;
   if(!Number.isFinite(Number(item.price))||Number(item.price)<1||Number(item.price)>100000)return false;
-  // Only keep imported offers with a recognized Polish-facing merchant label.
   return typeof item.merchant==="string"&&item.merchant.trim()==="AliExpress PL";
 }
 function normalizeLiveItems(items,fetchedAt){
-  const now=Date.now(),maxAgeMs=72*60*60*1000,seenNames=new Set(products.map(p=>normalizeOfferNameKey(p.name)));
-  const accepted=[];
+  const now=Date.now(),maxAgeMs=72*60*60*1000;
+  const existingIds=new Set(products.map(product=>String(product.id)));
+  const candidates=new Map();
   for(const item of items){
     if(!item||!item.updatedAt)continue;
+    const id=String(item.id||"").trim();
+    if(!id||existingIds.has(id))continue;
     const updated=Date.parse(item.updatedAt);
     if(!Number.isFinite(updated)||now-updated<0||now-updated>maxAgeMs||!isUsableImportedOffer(item))continue;
-    const nameKey=normalizeOfferNameKey(item.name);
-    if(!nameKey||seenNames.has(nameKey))continue;
-    seenNames.add(nameKey);
+    const ean=normalizeEan(item.ean||item.gtin);
+    const key=ean?"ean:"+ean:"id:"+id;
     const originalCategory=typeof item.category==="string"?item.category:"Inne";
-    const n=normalizeOfferNameKey(item.name);
+    const n=String(item.name).toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
     let category=normalizeCategory(originalCategory);
     if(/smartfon|telefon|iphone|galaxy [aszm]|redmi note|pixel [0-9]/.test(n))category="Telefony";
     else if(/telewizor|qled|oled|soundbar/.test(n))category="Elektronika";
@@ -697,9 +699,23 @@ function normalizeLiveItems(items,fetchedAt){
     else if(/lamp|zarowk|oswiet|latark/.test(n))category="Oświetlenie";
     else if(/lego|zabaw|klock|pluszak|lalka/.test(n))category="Zabawki";
     else if(/ekspres do kaw|frytkownic|odkurzacz|toster|czajnik|blender|robot sprz/.test(n))category="AGD";
-    accepted.push({id:String(item.id),name:item.name.trim(),category,price:Number(item.price),store:item.merchant,productUrl:item.productUrl,image:item.image,updatedAt:item.updatedAt||fetchedAt||"",availability:typeof item.availability==="string"?item.availability:"Sprawdź u sprzedawcy",linkType:"affiliate",icon:"🛍️"});
+    const candidate={
+      id,name:item.name.trim(),category,price:Number(item.price),store:item.merchant,
+      productUrl:item.productUrl,image:item.image,updatedAt:item.updatedAt||fetchedAt||"",
+      availability:typeof item.availability==="string"?item.availability:"Sprawdź u sprzedawcy",
+      linkType:"affiliate",icon:"🛍️",source:"Awin"
+    };
+    if(ean)candidate.ean=ean;
+    if(item.modelCode)candidate.modelCode=String(item.modelCode).trim();
+    if(item.brand)candidate.brand=String(item.brand).trim();
+    if(item.variant)candidate.variant=String(item.variant).trim();
+    const previous=candidates.get(key);
+    if(!previous||candidate.price<previous.price||
+      (candidate.price===previous.price&&Date.parse(candidate.updatedAt)>Date.parse(previous.updatedAt))){
+      candidates.set(key,candidate);
+    }
   }
-  return accepted;
+  return [...candidates.values()];
 }
 async function loadLiveCategoryNames(names){
   if(!catalogManifest?.categoryFiles)return 0;
@@ -716,7 +732,20 @@ async function loadLiveCategoryNames(names){
       .then(payload=>{
         const normalized=normalizeLiveItems(Array.isArray(payload.items)?payload.items:[],catalogManifest.generatedAt);
         const ids=new Set(products.map(product=>String(product.id)));
-        products.push(...normalized.filter(product=>!ids.has(String(product.id))));
+        const liveByEan=new Map(products
+          .filter(product=>product.source==="Awin"&&product.ean)
+          .map(product=>[normalizeEan(product.ean),product]));
+        for(const product of normalized){
+          if(ids.has(String(product.id)))continue;
+          const existing=product.ean?liveByEan.get(product.ean):null;
+          if(existing){
+            if(product.price<existing.price)Object.assign(existing,product);
+            continue;
+          }
+          products.push(product);
+          ids.add(String(product.id));
+          if(product.ean)liveByEan.set(product.ean,product);
+        }
         loadedCatalogFiles.add(entry.file);
         return normalized.length;
       })
