@@ -428,9 +428,14 @@ class SiteIntegrityTests(unittest.TestCase):
             search_manifest = json.loads((catalog / "search-index-manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["count"], 2)
             self.assertEqual(manifest["searchIndex"], search_manifest)
-            phone_index = json.loads((catalog / search_manifest["files"]["ip"]).read_text(encoding="utf-8"))
+            bucket = publish_catalog.search_index_bucket("iphone")
+            phone_index_path = catalog / search_manifest["files"][f"ip:{bucket}"]
+            phone_index = json.loads(phone_index_path.read_text(encoding="utf-8"))
             self.assertTrue(phone_index["iphone"]["1"].startswith("category-"))
             self.assertEqual(search_manifest["minPrefixLength"], 2)
+            self.assertEqual(search_manifest["version"], 3)
+            self.assertEqual(search_manifest["bucketCount"], 16)
+            self.assertTrue(phone_index_path.name.endswith(f"-{bucket:02d}.json"))
 
 if __name__ == "__main__":
     unittest.main()
