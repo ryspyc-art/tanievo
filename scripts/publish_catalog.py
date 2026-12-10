@@ -2,6 +2,8 @@
 """Publish large partner data as bounded static JSON shards for GitHub Pages."""
 import hashlib
 import json
+import re
+import unicodedata
 from pathlib import Path
 
 CATALOG_SOURCE = Path("products.json")
@@ -10,6 +12,37 @@ CATALOG_DIR = Path("data/catalog")
 HISTORY_DIR = Path("data/price-history")
 CATALOG_CHUNK_SIZE = 1000
 HISTORY_BUCKETS = 32
+
+SEARCH_INDEX_MIN_PREFIX = 2
+SEARCH_INDEX_MAX_PREFIX = 12
+
+
+def normalize_search_text(value):
+    text = unicodedata.normalize("NFKD", str(value or "").lower())
+    text = "".join(char for char in text if not unicodedata.combining(char))
+    return re.findall(r"[a-z0-9]+", text)
+
+
+def add_search_index_entry(index, item, filename):
+    """Map normalized token prefixes to the product shards containing them."""
+    fields = (item.get("name"), item.get("brand"), item.get("merchant"), item.get("store"), item.get("category"))
+    tokens = {token for field in fields for token in normalize_search_text(field)}
+    for token in tokens:
+        for length in range(SEARCH_INDEX_MIN_PREFIX, min(len(token), SEARCH_INDEX_MAX_PREFIX) + 1):
+            prefix = token[:length]
+            index.setdefault(prefix[0], {}).setdefault(prefix, set()).add(filename)
+
+
+def publish_search_index(index):
+    clean_json_shards(CATALOG_DIR, "search-index")
+    files = {}
+    for letter, entries in sorted(index.items()):
+        name = f"search-index-{ord(letter):x}.json"
+        write_json(CATALOG_DIR / name, {prefix: sorted(shards) for prefix, shards in sorted(entries.items())})
+        files[letter] = name
+    manifest = {"version": 1, "minPrefixLength": SEARCH_INDEX_MIN_PREFIX, "maxPrefixLength": SEARCH_INDEX_MAX_PREFIX, "files": files}
+    write_json(CATALOG_DIR / "search-index-manifest.json", manifest)
+    return manifest
 
 
 def read_json(path, default):
@@ -77,6 +110,7 @@ def publish_catalog():
         categories[category] = categories.get(category, 0) + 1
         grouped.setdefault(category, []).append(item)
     category_files = {}
+    search_index = {}
     for category, category_items in sorted(grouped.items()):
         category_key = hashlib.sha256(category.encode("utf-8")).hexdigest()[:10]
         category_files[category] = []
@@ -85,11 +119,15 @@ def publish_catalog():
             name = f"category-{category_key}-{part:03d}.json"
             chunk = category_items[offset:offset + CATALOG_CHUNK_SIZE]
             write_json(CATALOG_DIR / name, {"items": chunk})
+            for item in chunk:
+                add_search_index_entry(search_index, item, name)
             entry = {"file": name, "count": len(chunk), "category": category}
             files.append(entry)
             category_files[category].append(entry)
+    search_manifest = publish_search_index(search_index)
     manifest = {
         "version": 1,
+        "searchIndex": search_manifest,
         "generatedAt": payload.get("fetchedAt"),
         "count": len(items),
         "chunkSize": CATALOG_CHUNK_SIZE,
