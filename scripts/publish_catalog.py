@@ -14,7 +14,7 @@ CATALOG_CHUNK_SIZE = 1000
 HISTORY_BUCKETS = 32
 
 SEARCH_INDEX_MIN_PREFIX = 2
-SEARCH_INDEX_MAX_PREFIX = 12
+SEARCH_INDEX_MAX_PREFIX = 2
 
 
 def normalize_search_text(value):
@@ -28,19 +28,20 @@ def add_search_index_entry(index, item, filename):
     fields = (item.get("name"), item.get("brand"), item.get("merchant"), item.get("store"), item.get("category"))
     tokens = {token for field in fields for token in normalize_search_text(field)}
     for token in tokens:
-        for length in range(SEARCH_INDEX_MIN_PREFIX, min(len(token), SEARCH_INDEX_MAX_PREFIX) + 1):
-            prefix = token[:length]
-            index.setdefault(prefix[0], {}).setdefault(prefix, {})[str(item.get("id"))] = filename
+        if len(token) < SEARCH_INDEX_MIN_PREFIX:
+            continue
+        prefix = token[:SEARCH_INDEX_MIN_PREFIX]
+        index.setdefault(prefix, {}).setdefault(token, {})[str(item.get("id"))] = filename
 
 
 def publish_search_index(index):
     clean_json_shards(CATALOG_DIR, "search-index")
     files = {}
-    for letter, entries in sorted(index.items()):
-        name = f"search-index-{ord(letter):x}.json"
+    for prefix, entries in sorted(index.items()):
+        name = f"search-index-{prefix.encode('utf-8').hex()}.json"
         write_json(CATALOG_DIR / name, {prefix: [[product_id, filename] for product_id, filename in sorted(postings.items())] for prefix, postings in sorted(entries.items())})
         files[letter] = name
-    manifest = {"version": 1, "minPrefixLength": SEARCH_INDEX_MIN_PREFIX, "maxPrefixLength": SEARCH_INDEX_MAX_PREFIX, "files": files}
+    manifest = {"version": 2, "minPrefixLength": SEARCH_INDEX_MIN_PREFIX, "maxPrefixLength": 0, "files": files}
     write_json(CATALOG_DIR / "search-index-manifest.json", manifest)
     return manifest
 
