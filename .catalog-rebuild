@@ -9,3 +9,4 @@ Build compact exact-token search index in two-character partitions.
 Rebuild compact exact-token index after partition writer fix.
 Publish the verified compact search index after all unit tests pass.
 Rebuild compact search index with multiword phrase postings.
+Split the global search index into 16 token-hash buckets to reduce mobile downloads.
