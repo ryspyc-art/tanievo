@@ -6,3 +6,4 @@ Awin image-host diagnostics and catalog refresh.
 Generate the global search index for the published catalog.
 Regenerate product-level search postings for precise global search.
 Build compact exact-token search index in two-character partitions.
+Rebuild compact exact-token index after partition writer fix.
