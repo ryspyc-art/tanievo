@@ -26,7 +26,12 @@ def normalize_search_text(value):
 def add_search_index_entry(index, item, filename):
     """Map normalized full tokens to product IDs and their catalog shards."""
     fields = (item.get("name"), item.get("brand"), item.get("merchant"), item.get("store"), item.get("category"))
-    tokens = {token for field in fields for token in normalize_search_text(field)}
+    tokens = set()
+    for field in fields:
+        words = normalize_search_text(field)
+        tokens.update(words)
+        for size in range(2, min(4, len(words)) + 1):
+            tokens.update("_".join(words[start:start + size]) for start in range(len(words) - size + 1))
     for token in tokens:
         if len(token) < SEARCH_INDEX_MIN_PREFIX:
             continue
