@@ -403,13 +403,13 @@ class SiteIntegrityTests(unittest.TestCase):
     def test_search_index_generator_normalizes_polish_names_and_tracks_shards(self):
         index = {}
         publish_catalog.add_search_index_entry(index, {
-            "name": "Żółty iPhone 16 Pro", "brand": "Apple",
+            "id": "prod-1", "name": "Żółty iPhone 16 Pro", "brand": "Apple",
             "merchant": "Sklep Łódź", "category": "Telefony",
         }, "category-phone-000.json")
         self.assertIn("zol", index["z"])
         self.assertIn("iph", index["i"])
         self.assertIn("tel", index["t"])
-        self.assertEqual(index["i"]["iph"], {"Żółty iPhone 16 Pro": "category-phone-000.json"})
+        self.assertEqual(index["i"]["iph"], {"prod-1": "category-phone-000.json"})
 
     def test_catalog_publisher_writes_search_index_manifest(self):
         with tempfile.TemporaryDirectory() as temporary:
