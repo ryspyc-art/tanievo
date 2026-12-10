@@ -373,6 +373,7 @@ class SiteIntegrityTests(unittest.TestCase):
             with self.subTest(page=filename):
                 self.assertIn('data-goatcounter="https://tanievo.goatcounter.com/count"', content)
                 self.assertIn('src="/tanievo-analytics.js"', content)
+                self.assertIn('src="/ga4-consent.js"', content)
 
     def test_goatcounter_classifies_supported_affiliate_networks(self):
         script = (ROOT / "tanievo-analytics.js").read_text(encoding="utf-8")
