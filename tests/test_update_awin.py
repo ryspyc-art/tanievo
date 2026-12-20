@@ -102,8 +102,8 @@ class AwinImporterTests(unittest.TestCase):
         from datetime import datetime, timezone
 
         csv_data = (
-            "product_name,search_price,currency,aw_deep_link,merchant_name,aw_product_id\\n"
-            "Nowy produkt,199,PLN,https://shop.example/new,Sklep Test,123\\n"
+            "product_name,search_price,currency,aw_deep_link,merchant_name,aw_product_id\n"
+            "Nowy produkt,199,PLN,https://shop.example/new,Sklep Test,123\n"
         )
 
         class FakeResponse:
@@ -142,7 +142,7 @@ class AwinImporterTests(unittest.TestCase):
                     "AWIN_FEED_ALLOWED_HOSTS": "feed.example",
                     "AWIN_ALLOWED_PRODUCT_HOSTS": "shop.example",
                 }
-                with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \\
+                with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \
                      patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()):
                     self.assertEqual(awin.main(), 0)
                 payload = json.loads(output.read_text(encoding="utf-8"))
