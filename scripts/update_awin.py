@@ -32,24 +32,80 @@ def first(row, *keys):
     return ""
 
 
-def category_for(value):
-    n = str(value).lower()
-    if any(x in n for x in ("motoryzacja", "samochod", "motocykl", "opon", "auto parts")): return "Motoryzacja"
-    if any(x in n for x in ("monitor", "display", "wyświetlacz")): return "Monitory"
-    if any(x in n for x in ("desktop", "komputer stacjonarny", "pc tower")): return "Komputery stacjonarne"
-    if any(x in n for x in ("laptop", "notebook", "chromebook", "komputer przenośny")): return "Laptopy"
-    if any(x in n for x in ("accessories", "peripherals", "akcesoria", "peryferia", "fotel gaming")): return "Akcesoria komputerowe"
-    if any(x in n for x in ("akcesoria do telefonów", "telefon komórk", "smartfon")): return "Telefony"
-    if any(x in n for x in ("elektronika użytkowa", "elektronika samochodowa", "komputer", "computer", "electronics", "elektronika")): return "Elektronika"
-    if any(x in n for x in ("światła i oświetlenie", "oświetlenie", "lampy", "żarówk", "latarki")): return "Oświetlenie"
-    if "sprzęt agd" in n or any(x in n for x in ("odkurzacz", "ekspres do kawy", "czajnik", "blender", "mikser")): return "AGD"
-    if any(x in n for x in ("sport i rozrywka", "jazda na rowerze", "wędkowanie", "fitness", "turyst", "outdoor", "trekking", "sport")): return "Sport i outdoor"
-    if any(x in n for x in ("zabawki i hobby", "zabawki", "klocki", "modele i pojazdy")): return "Zabawki"
-    if any(x in n for x in ("uroda i zdrowie", "pielęgnacja", "akcesoria kosmetyczne")): return "Uroda"
-    if any(x in n for x in ("sprzęt dla zwierząt", "artykuły dla zwierząt", "zwierzę", "pies", "kot")): return "Dla zwierząt"
-    if any(x in n for x in ("narzędzia", "warsztat", "wiertarka", "szlifierka")): return "Narzędzia"
-    if any(x in n for x in ("dom i ogród", "ulepszanie domu", "wyposażenie domu", "meble", "kuchnia", "łazienk")): return "Dom"
+def category_for(value, product_name=""):
+    """Classify by the actual product title before falling back to a broad feed category."""
+    category = str(value or "").casefold()
+    name = str(product_name or "").casefold()
+
+    specific = [
+        ("Projektory", ("projektor", "projector")),
+        ("Kamery i aparaty", ("aparat fotograficzny", "kamera cyfrowa", "kamera sportowa", "webcam", "web camera", "digital camera", "mirrorless", "dslr")),
+        ("Drony", ("dron", "drone", "quadrocopter")),
+        ("Telewizory", ("telewizor", "tv oled", "qled tv", "smart tv")),
+        ("Monitory", ("monitor", "display")),
+        ("Laptopy", ("laptop", "notebook", "chromebook", "komputer przenośny")),
+        ("Komputery stacjonarne", ("desktop", "komputer stacjonarny", "pc tower", "minikomputer", "mini pc")),
+        ("Telefony", ("smartfon", "smartphone", "telefon komórk", "mobile phone")),
+        ("Audio", ("słuchawk", "headphone", "earbud", "głośnik", "speaker", "soundbar", "audio")),
+        ("Gaming", ("kontroler do gier", "gamepad", "gaming controller", "konsola", "console", "joystick")),
+        ("Oświetlenie", ("światła i oświetlenie", "oświetlenie", "lampy", "żarówk", "latarki", "led strip", "led bulb")),
+        ("Narzędzia", ("narzędzia", "wiertarka", "szlifierka", "drill", "sander", "tool set")),
+        ("AGD", ("sprzęt agd", "odkurzacz", "ekspres do kawy", "czajnik", "blender", "mikser", "washing machine", "lodówka", "zmywarka")),
+        ("Baterie i zasilanie", ("powerbank", "power bank", "bateria", "akumulator", "battery", "ładowarka", "charger", "ups")),
+        ("Motoryzacja", ("motoryzacja", "samochod", "motocykl", "opon", "auto parts")),
+        ("Sport i outdoor", ("sport i rozrywka", "jazda na rowerze", "wędkowanie", "fitness", "turyst", "outdoor", "trekking", "sport")),
+        ("Zabawki", ("zabawki i hobby", "zabawki", "klocki", "modele i pojazdy")),
+        ("Uroda", ("uroda i zdrowie", "pielęgnacja", "akcesoria kosmetyczne")),
+        ("Dla zwierząt", ("sprzęt dla zwierząt", "artykuły dla zwierząt", "zwierzę", "pies", "kot")),
+    ]
+    for label, terms in specific:
+        if any(term in name for term in terms):
+            return label
+
+    if any(term in name for term in ("etui", "pokrowiec", "podstawka", "stacja dokująca", "dock", "adapter", "mysz", "klawiatur", "futerał", "uchwyt", "akcesori")):
+        return "Akcesoria komputerowe"
+
+    if any(x in category for x in ("accessories", "peripherals", "akcesoria", "peryferia", "fotel gaming")):
+        return "Akcesoria komputerowe"
+    if any(x in category for x in ("desktop", "komputer stacjonarny", "pc tower")):
+        return "Komputery stacjonarne"
+    if any(x in category for x in ("laptop", "notebook", "chromebook", "komputer przenośny")):
+        return "Laptopy"
+    if any(x in category for x in ("monitor", "display", "wyświetlacz")):
+        return "Monitory"
+    if any(x in category for x in ("motoryzacja", "samochod", "motocykl", "opon", "auto parts")):
+        return "Motoryzacja"
+    if any(x in category for x in ("elektronika użytkowa", "elektronika samochodowa", "komputer", "computer", "electronics", "elektronika")):
+        return "Elektronika"
+    if any(x in category for x in ("światła i oświetlenie", "oświetlenie", "lampy", "żarówk", "latarki")):
+        return "Oświetlenie"
+    if "sprzęt agd" in category or any(x in category for x in ("odkurzacz", "ekspres do kawy", "czajnik", "blender", "mikser")):
+        return "AGD"
+    if any(x in category for x in ("sport i rozrywka", "jazda na rowerze", "wędkowanie", "fitness", "turyst", "outdoor", "trekking", "sport")):
+        return "Sport i outdoor"
+    if any(x in category for x in ("zabawki i hobby", "zabawki", "klocki", "modele i pojazdy")):
+        return "Zabawki"
+    if any(x in category for x in ("uroda i zdrowie", "pielęgnacja", "akcesoria kosmetyczne")):
+        return "Uroda"
+    if any(x in category for x in ("sprzęt dla zwierząt", "artykuły dla zwierząt", "zwierzę", "pies", "kot")):
+        return "Dla zwierząt"
+    if any(x in category for x in ("narzędzia", "warsztat", "wiertarka", "szlifierka")):
+        return "Narzędzia"
+    if any(x in category for x in ("dom i ogród", "ulepszanie domu", "wyposażenie domu", "meble", "kuchnia", "łazienk")):
+        return "Dom"
     return "Inne"
+
+
+def is_non_product_offer(name, category=""):
+    """Reject warranty, service, insurance and installation SKUs from shopping listings."""
+    value = (str(name or "") + " " + str(category or "")).casefold()
+    service_terms = (
+        "gwarancj", "warranty", "serwis", "service plan", "care plus",
+        "ubezpieczenie", "insurance", "instalacja", "installation",
+        "montaż", "konfiguracja", "wsparcie techniczne", "technical support",
+        "przedłużenie ochrony", "extended protection",
+    )
+    return any(term in value for term in service_terms)
 
 
 def allowed_hosts(variable):
@@ -231,7 +287,7 @@ def main():
             continue
         # Exclude non-product service/warranty SKUs from the public shopping catalog.
         name_lower = name.casefold()
-        if any(term in name_lower for term in ("gwarancj", "serwis gwarancyjny", "care plus", "ubezpieczenie", "instalacja")):
+        if is_non_product_offer(name, category_raw):
             continue
         if not product_id:
             product_id = hashlib.sha256((merchant + "|" + name + "|" + url).encode("utf-8")).hexdigest()[:20]
@@ -239,7 +295,7 @@ def main():
         existing[key] = {
             "id": key,
             "name": name,
-            "category": category_for(category_raw + " " + name),
+            "category": category_for(category_raw, name),
             "price": round(price, 2),
             "currency": "PLN",
             "image": image,
