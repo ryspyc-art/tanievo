@@ -26,12 +26,9 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Przywróć pełny katalog sprzed testowego importu Awin
-        run: git restore --source=d669d81de282567c8f55d31dfab5a6622605c332 -- data/catalog
-
       - name: Sprawdź składnię i testy importerów
         run: |
-          python3 -m py_compile scripts/update_ceneo.py scripts/update_awin.py scripts/update_price_history.py
+          python3 -m py_compile scripts/update_ceneo.py scripts/update_awin.py scripts/update_price_history.py scripts/update_comparison.py
           python3 -m unittest discover -s tests -v
           python3 -m py_compile scripts/publish_catalog.py
           node --check app.js
@@ -54,6 +51,11 @@ jobs:
           CENEO_SEARCH_TERMS: ${{ vars.CENEO_SEARCH_TERMS }}
         run: python3 scripts/update_ceneo.py
 
+      - name: Zbuduj porównania identycznych modeli z aktualnych feedów
+        env:
+          AWIN_ALLOWED_PRODUCT_HOSTS: ${{ vars.AWIN_ALLOWED_PRODUCT_HOSTS }}
+        run: python3 scripts/update_comparison.py
+
       - name: Zapisz dzienną historię cen
         run: python3 scripts/update_price_history.py
 
@@ -65,7 +67,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git rm -f --ignore-unmatch products.json price-history.json
-          git add -A data/catalog data/price-history
+          git add -A data/catalog data/price-history porownania.json
           if ! git diff --cached --quiet; then
             git commit -m "Aktualizacja katalogu i historii cen (podzielone dane)"
             for attempt in 1 2 3; do
