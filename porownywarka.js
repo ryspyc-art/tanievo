@@ -76,7 +76,7 @@
     .then(data => {
       if (!data || !Array.isArray(data.products)) throw new Error("Nieprawidłowy format katalogu porównań.");
       for (const host of Array.isArray(data.allowedHosts) ? data.allowedHosts : []) {
-        if (typeof host === "string" && /^(?:[a-z0-9-]+\\.)*[a-z0-9-]+$/.test(host)) allowedHosts.add(host.toLowerCase());
+        if (typeof host === "string" && /^(?:[a-z0-9-]+\.)*[a-z0-9-]+$/.test(host)) allowedHosts.add(host.toLowerCase());
       }
       render(data.products);
       sort.addEventListener("change", () => render(data.products));
