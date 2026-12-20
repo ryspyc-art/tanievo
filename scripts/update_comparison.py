@@ -78,6 +78,9 @@ def build_comparisons(items, existing, hosts=None, now=None):
     for item in items if isinstance(items, list) else []:
         if not isinstance(item, dict):
             continue
+        # Ceneo's LowestPrice is an aggregate minimum, not a merchant's own offer.
+        if str(item.get("source") or "").casefold() == "ceneo":
+            continue
         identity, ean = identity_for(item)
         if not identity:
             continue
