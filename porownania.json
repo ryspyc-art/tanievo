@@ -1,7 +1,15 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-12T20:00:00+01:00",
+  "updatedAt": "2026-12-20T20:42:44.898755+00:00",
   "currency": "PLN",
+  "allowedHosts": [
+    "ceneo.pl",
+    "store.acer.com",
+    "www.amazon.pl",
+    "www.awin1.com",
+    "www.ceneo.pl",
+    "www.x-kom.pl"
+  ],
   "products": [
     {
       "id": "apple-airpods-pro-3-mfhp4zm-a",
@@ -13,7 +21,7 @@
       "offers": [
         {
           "store": "Amazon.pl",
-          "price": 951.00,
+          "price": 951.0,
           "shipping": null,
           "availability": "Cena widoczna w ofercie; stan magazynowy i dostawa do potwierdzenia w koszyku",
           "condition": "Nowy — potwierdź u sprzedawcy",
@@ -25,7 +33,7 @@
         },
         {
           "store": "x-kom",
-          "price": 959.00,
+          "price": 959.0,
           "shipping": 0,
           "availability": "Dostępny według karty produktu; dostawa bezpłatna",
           "condition": "Nowy",
