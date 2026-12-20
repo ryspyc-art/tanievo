@@ -58,13 +58,13 @@ class AwinImporterTests(unittest.TestCase):
 
     def test_parse_feed_list_keeps_only_active_standard_feeds(self):
         raw = (
-            "Advertiser Name,Membership Status,Datafeed Format,Awin Feed ID,URL\\n"
-            "Acer PL,active,Awin,1,https://productdata.awin.com/feed/acer.csv\\n"
-            "AliExpress PL,active,Awin,2,https://productdata.awin.com/feed/aliexpress.csv\\n"
-            "MSI PL,pending,Awin,3,https://productdata.awin.com/feed/msi.csv\\n"
-            "Google Shop,active,Google,4,https://productdata.awin.com/feed/google.csv\\n"
-            "Evil Shop,active,Awin,5,https://evil.example/feed.csv\\n"
-            "Acer PL,active,Awin,1,https://productdata.awin.com/feed/acer.csv\\n"
+            "Advertiser Name,Membership Status,Datafeed Format,Awin Feed ID,URL\n"
+            "Acer PL,active,Awin,1,https://productdata.awin.com/feed/acer.csv\n"
+            "AliExpress PL,active,Awin,2,https://productdata.awin.com/feed/aliexpress.csv\n"
+            "MSI PL,pending,Awin,3,https://productdata.awin.com/feed/msi.csv\n"
+            "Google Shop,active,Google,4,https://productdata.awin.com/feed/google.csv\n"
+            "Evil Shop,active,Awin,5,https://evil.example/feed.csv\n"
+            "Acer PL,active,Awin,1,https://productdata.awin.com/feed/acer.csv\n"
         ).encode("utf-8")
         feeds = awin.parse_feed_list(raw)
         self.assertEqual([feed["advertiser"] for feed in feeds], ["Acer PL", "AliExpress PL"])
@@ -74,13 +74,13 @@ class AwinImporterTests(unittest.TestCase):
         import json
 
         feed_list = (
-            "Advertiser Name,Membership Status,Datafeed Format,Awin Feed ID,URL\\n"
-            "Sklep A,active,Awin,1,https://productdata.awin.com/feed/a.csv\\n"
-            "Sklep B,active,Awin,2,https://productdata.awin.com/feed/b.csv\\n"
+            "Advertiser Name,Membership Status,Datafeed Format,Awin Feed ID,URL\n"
+            "Sklep A,active,Awin,1,https://productdata.awin.com/feed/a.csv\n"
+            "Sklep B,active,Awin,2,https://productdata.awin.com/feed/b.csv\n"
         ).encode("utf-8")
-        header = "product_name,search_price,currency,aw_deep_link,merchant_name,aw_product_id,ean,mpn,brand_name\\n"
-        feed_a = (header + "Laptop testowy,100,PLN,https://shop.example/a,Sklep A,sku-1,5901234123457,ABC-123,Marka\\n").encode("utf-8")
-        feed_b = (header + "Laptop testowy,95,PLN,https://shop.example/b,Sklep B,sku-1,5901234123457,ABC-123,Marka\\n").encode("utf-8")
+        header = "product_name,search_price,currency,aw_deep_link,merchant_name,aw_product_id,ean,mpn,brand_name\n"
+        feed_a = (header + "Laptop testowy,100,PLN,https://shop.example/a,Sklep A,sku-1,5901234123457,ABC-123,Marka\n").encode("utf-8")
+        feed_b = (header + "Laptop testowy,95,PLN,https://shop.example/b,Sklep B,sku-1,5901234123457,ABC-123,Marka\n").encode("utf-8")
         responses = {
             "https://ui.awin.com/feedlist.csv": feed_list,
             "https://productdata.awin.com/feed/a.csv": feed_a,
@@ -96,7 +96,7 @@ class AwinImporterTests(unittest.TestCase):
                     "AWIN_FEED_LIST_URL": "https://ui.awin.com/feedlist.csv",
                     "AWIN_ALLOWED_PRODUCT_HOSTS": "shop.example",
                 }
-                with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \\
+                with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \
                      patch.object(awin, "fetch_feed", side_effect=lambda url: responses[url]):
                     self.assertEqual(awin.main(), 0)
                 payload = json.loads(output.read_text(encoding="utf-8"))
