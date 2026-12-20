@@ -237,6 +237,9 @@ def main():
                         updated = updated.replace(tzinfo=timezone.utc)
                     if updated >= cutoff:
                         if item.get("source") == "Awin":
+                            # Also purge old service SKUs already present in published shards.
+                            if is_non_product_offer(item.get("name"), item.get("category")):
+                                continue
                             safe_existing_url = validated_https_url(item.get("productUrl", ""), allowed_hosts("AWIN_ALLOWED_PRODUCT_HOSTS"))
                             if not safe_existing_url:
                                 continue
