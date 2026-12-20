@@ -175,7 +175,7 @@ PRODUCT_FEED_HOSTS = {"productdata.awin.com"}
 def csv_reader(raw):
     text = raw.decode("utf-8-sig", errors="replace")
     try:
-        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\\t|")
+        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t|")
     except csv.Error:
         dialect = csv.excel
     return csv.DictReader(io.StringIO(text), dialect=dialect)
@@ -186,6 +186,9 @@ def parse_feed_list(raw):
     entries = []
     seen = set()
     for row in csv_reader(raw):
+        membership = first(row, "membership status", "partnership status").casefold()
+        if membership and membership not in {"active", "joined"}:
+            continue
         feed_format = first(row, "datafeed format", "format").casefold()
         if feed_format and feed_format not in {"awin", "legacy"}:
             continue
@@ -393,7 +396,7 @@ def main():
         "count": len(existing),
         "items": list(existing.values()),
     }
-    OUT.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    OUT.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Feed Awin: przetworzono {len(feed_entries)} feedów; dodano/zaktualizowano {added} produktów; łącznie {len(existing)}; błędne feedy: {failed_feeds}.")
     print(
         f"Awin obrazy: {image_accepted_count}/{image_source_count} zaakceptowanych; "
