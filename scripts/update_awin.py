@@ -167,6 +167,42 @@ def fetch_feed(url):
     raise RuntimeError(f"Pobranie feedu Awin nie powiodło się po 3 próbach: {type(last_error).__name__}")
 
 
+MAX_FEEDS = 200
+FEED_LIST_HOSTS = {"productdata.awin.com", "ui.awin.com"}
+PRODUCT_FEED_HOSTS = {"productdata.awin.com"}
+
+
+def csv_reader(raw):
+    text = raw.decode("utf-8-sig", errors="replace")
+    try:
+        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\\t|")
+    except csv.Error:
+        dialect = csv.excel
+    return csv.DictReader(io.StringIO(text), dialect=dialect)
+
+
+def parse_feed_list(raw):
+    """Parse Awin's publisher feed-list CSV; only standard Awin CSV feeds are imported."""
+    entries = []
+    seen = set()
+    for row in csv_reader(raw):
+        feed_format = first(row, "datafeed format", "format").casefold()
+        if feed_format and feed_format not in {"awin", "legacy"}:
+            continue
+        url = validated_https_url(first(row, "url", "feed_url", "download_url"), PRODUCT_FEED_HOSTS)
+        if not url or url in seen:
+            continue
+        seen.add(url)
+        entries.append({
+            "url": url,
+            "advertiser": first(row, "advertiser name", "advertiser", "merchant name"),
+            "feed_id": first(row, "awin feed id", "feed id", "id"),
+        })
+        if len(entries) >= MAX_FEEDS:
+            break
+    return entries
+
+
 def restore_published_catalog():
     """Recover the current catalog shards so a temporary feed outage doesn't erase products."""
     manifest_path = Path("data/catalog/manifest.json")
@@ -192,34 +228,42 @@ def restore_published_catalog():
 
 
 def main():
-    feed_url = os.environ.get("AWIN_FEED_URL", "").strip()
-    if not feed_url:
-        print("Brak AWIN_FEED_URL — zachowuję ostatni opublikowany katalog.")
+    feed_list_url = os.environ.get("AWIN_FEED_LIST_URL", "").strip()
+    single_feed_url = os.environ.get("AWIN_FEED_URL", "").strip()
+
+    if not feed_list_url and not single_feed_url:
+        print("Brak AWIN_FEED_LIST_URL i AWIN_FEED_URL — zachowuję ostatni opublikowany katalog.")
         restore_published_catalog()
         return 0
-
-    feed_url = validated_https_url(feed_url, allowed_hosts("AWIN_FEED_ALLOWED_HOSTS"))
-    if not feed_url:
-        raise RuntimeError("Adres feedu Awin nie przeszedł walidacji. Ustaw AWIN_FEED_ALLOWED_HOSTS z dokładną nazwą hosta feedu.")
 
     product_hosts = allowed_hosts("AWIN_ALLOWED_PRODUCT_HOSTS")
     image_hosts = allowed_hosts("AWIN_ALLOWED_IMAGE_HOSTS")
     if not product_hosts:
         raise RuntimeError("Brak AWIN_ALLOWED_PRODUCT_HOSTS — import produktów jest zablokowany.")
 
-    try:
-        raw = fetch_feed(feed_url)
-    except Exception as exc:
-        print(f"OSTRZEŻENIE: Feed Awin chwilowo niedostępny ({type(exc).__name__}); zachowuję poprzedni katalog i kontynuuję workflow.", file=sys.stderr)
+    feed_entries = []
+    if feed_list_url:
+        safe_list_url = validated_https_url(feed_list_url, FEED_LIST_HOSTS)
+        if not safe_list_url:
+            raise RuntimeError("Adres listy feedów Awin nie przeszedł walidacji HTTPS.")
+        try:
+            feed_entries = parse_feed_list(fetch_feed(safe_list_url))
+        except Exception as exc:
+            print(f"OSTRZEŻENIE: Lista feedów Awin niedostępna ({type(exc).__name__}).", file=sys.stderr)
+        if not feed_entries:
+            print("Lista feedów Awin nie zawiera poprawnych standardowych feedów CSV.", file=sys.stderr)
+
+    if not feed_entries and single_feed_url:
+        safe_single_url = validated_https_url(single_feed_url, allowed_hosts("AWIN_FEED_ALLOWED_HOSTS"))
+        if safe_single_url:
+            feed_entries = [{"url": safe_single_url, "advertiser": "", "feed_id": "single"}]
+        else:
+            raise RuntimeError("Adres pojedynczego feedu Awin nie przeszedł walidacji.")
+
+    if not feed_entries:
+        print("Nie udało się ustalić żadnego feedu Awin; zachowuję ostatni katalog.", file=sys.stderr)
         restore_published_catalog()
         return 0
-    text = raw.decode("utf-8-sig", errors="replace")
-    sample = text[:4096]
-    try:
-        dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
-    except csv.Error:
-        dialect = csv.excel
-    reader = csv.DictReader(io.StringIO(text), dialect=dialect)
 
     # Seed the working catalog from the last published shards before merging fresh Awin offers.
     if not OUT.exists():
@@ -237,14 +281,12 @@ def main():
                         updated = updated.replace(tzinfo=timezone.utc)
                     if updated >= cutoff:
                         if item.get("source") == "Awin":
-                            # Also purge old service SKUs already present in published shards.
                             if is_non_product_offer(item.get("name"), item.get("category")):
                                 continue
-                            safe_existing_url = validated_https_url(item.get("productUrl", ""), allowed_hosts("AWIN_ALLOWED_PRODUCT_HOSTS"))
+                            safe_existing_url = validated_https_url(item.get("productUrl", ""), product_hosts)
                             if not safe_existing_url:
                                 continue
                             item["productUrl"] = safe_existing_url
-                            image_hosts = allowed_hosts("AWIN_ALLOWED_IMAGE_HOSTS")
                             item["image"] = validated_https_url(item.get("image", ""), image_hosts) if image_hosts else ""
                         existing[str(item.get("id"))] = item
                 except (TypeError, ValueError):
@@ -253,87 +295,106 @@ def main():
             pass
 
     added = 0
+    failed_feeds = 0
     image_source_count = 0
     image_host_counts = {}
     image_accepted_count = 0
     now = datetime.now(timezone.utc).isoformat()
-    for row in reader:
-        name = first(row, "product_name", "productname", "name", "title")
-        price_raw = first(row, "search_price", "price", "product_price", "rrp_price")
-        currency = first(row, "currency", "currency_code").upper()
-        raw_url = first(row, "aw_deep_link", "product_url", "producturl", "url")
-        url = validated_https_url(raw_url, product_hosts)
-        merchant = first(row, "merchant_name", "advertiser_name", "merchant", "advertiser")
-        raw_image = first(row, "merchant_image_url", "image_url", "image", "aw_image_url")
-        if raw_image:
-            image_source_count += 1
-            try:
-                image_host = (urllib.parse.urlsplit(raw_image).hostname or "").lower().rstrip(".")
-            except ValueError:
-                image_host = ""
-            if image_host:
-                image_host_counts[image_host] = image_host_counts.get(image_host, 0) + 1
-        image = validated_https_url(raw_image, image_hosts) if image_hosts else ""
-        if image:
-            image_accepted_count += 1
-        category_raw = first(row, "merchant_category", "category_name", "category", "category_name_path")
-        product_id = first(row, "aw_product_id", "product_id", "id", "ean")
-        ean = first(row, "ean", "gtin", "product_ean", "barcode")
-        model_code = first(row, "mpn", "manufacturer_part_number", "manufacturer part number", "model_number", "model")
-        brand = first(row, "brand_name", "brand", "manufacturer")
-        variant = first(row, "product_variant", "variant", "colour", "color", "size")
+
+    for feed_entry in feed_entries:
         try:
-            price = float(price_raw.replace("PLN", "").replace(" ", "").replace(",", "."))
-        except ValueError:
+            raw = fetch_feed(feed_entry["url"])
+        except Exception as exc:
+            failed_feeds += 1
+            label = feed_entry.get("advertiser") or feed_entry.get("feed_id") or "feed"
+            print(f"Awin: pominięto feed {label} ({type(exc).__name__}).", file=sys.stderr)
             continue
-        if not name or price <= 0 or currency != "PLN" or not url or not merchant:
-            continue
-        # Exclude non-product service/warranty SKUs from the public shopping catalog.
-        if is_non_product_offer(name, category_raw):
-            continue
-        if not product_id:
-            product_id = hashlib.sha256((merchant + "|" + name + "|" + url).encode("utf-8")).hexdigest()[:20]
-        key = "awin-" + product_id
-        existing[key] = {
-            "id": key,
-            "name": name,
-            "category": category_for(category_raw, name),
-            "price": round(price, 2),
-            "currency": "PLN",
-            "image": image,
-            "productUrl": url,
-            "merchant": merchant,
-            "source": "Awin",
-            "updatedAt": now,
-            "availability": first(row, "stock_status", "availability") or "Sprawdź u sprzedawcy",
-        }
-        if ean:
-            existing[key]["ean"] = ean
-        if model_code:
-            existing[key]["modelCode"] = model_code
-        if brand:
-            existing[key]["brand"] = brand
-        if variant:
-            existing[key]["variant"] = variant
-        added += 1
+
+        reader = csv_reader(raw)
+        feed_added = 0
+        for row in reader:
+            name = first(row, "product_name", "productname", "name", "title")
+            price_raw = first(row, "search_price", "price", "product_price", "rrp_price")
+            currency = first(row, "currency", "currency_code").upper()
+            raw_url = first(row, "aw_deep_link", "product_url", "producturl", "url")
+            url = validated_https_url(raw_url, product_hosts)
+            merchant = first(row, "merchant_name", "advertiser_name", "merchant", "advertiser") or feed_entry.get("advertiser", "")
+            raw_image = first(row, "merchant_image_url", "image_url", "image", "aw_image_url")
+            if raw_image:
+                image_source_count += 1
+                try:
+                    image_host = (urllib.parse.urlsplit(raw_image).hostname or "").lower().rstrip(".")
+                except ValueError:
+                    image_host = ""
+                if image_host:
+                    image_host_counts[image_host] = image_host_counts.get(image_host, 0) + 1
+            image = validated_https_url(raw_image, image_hosts) if image_hosts else ""
+            if image:
+                image_accepted_count += 1
+            category_raw = first(row, "merchant_category", "category_name", "category", "category_name_path")
+            product_id = first(row, "aw_product_id", "product_id", "id", "ean")
+            ean = first(row, "ean", "gtin", "product_ean", "product_gtin", "barcode", "upc")
+            model_code = first(row, "mpn", "product_mpn", "manufacturer_part_number", "manufacturer part number", "model_number", "model")
+            brand = first(row, "brand_name", "product_brand", "brand", "manufacturer")
+            variant = first(row, "product_variant", "variant", "colour", "color", "size")
+            try:
+                price = float(price_raw.replace("PLN", "").replace(" ", "").replace(",", "."))
+            except (AttributeError, ValueError):
+                continue
+            if not name or price <= 0 or currency != "PLN" or not url or not merchant:
+                continue
+            if is_non_product_offer(name, category_raw):
+                continue
+            if not product_id:
+                product_id = hashlib.sha256((merchant + "|" + name + "|" + url).encode("utf-8")).hexdigest()[:20]
+
+            key = "awin-" + product_id
+            previous = existing.get(key)
+            if previous and str(previous.get("merchant", "")).casefold() != merchant.casefold():
+                key = "awin-" + hashlib.sha256((merchant.casefold() + "|" + product_id).encode("utf-8")).hexdigest()[:20]
+
+            existing[key] = {
+                "id": key,
+                "name": name,
+                "category": category_for(category_raw, name),
+                "price": round(price, 2),
+                "currency": "PLN",
+                "image": image,
+                "productUrl": url,
+                "merchant": merchant,
+                "source": "Awin",
+                "updatedAt": now,
+                "availability": first(row, "stock_status", "availability") or "Sprawdź u sprzedawcy",
+            }
+            if ean:
+                existing[key]["ean"] = ean
+            if model_code:
+                existing[key]["modelCode"] = model_code
+            if brand:
+                existing[key]["brand"] = brand
+            if variant:
+                existing[key]["variant"] = variant
+            added += 1
+            feed_added += 1
+
+        if feed_added == 0:
+            label = feed_entry.get("advertiser") or feed_entry.get("feed_id") or "feed"
+            print(f"Awin: feed {label} nie zawierał poprawnych produktów w PLN.")
 
     if not added and not existing:
-        print(
-            "Feed Awin nie dostarczył żadnej poprawnej oferty; "
-            "przywracam ostatni opublikowany katalog zamiast tworzyć pusty.",
-            file=sys.stderr,
-        )
+        print("Żaden feed Awin nie dostarczył poprawnych ofert; przywracam ostatni katalog.", file=sys.stderr)
         if restore_published_catalog():
             return 0
-        raise RuntimeError("Feed Awin nie zawiera poprawnych ofert, a katalogu archiwalnego nie można odtworzyć.")
+        raise RuntimeError("Feedy Awin nie zawierają poprawnych ofert, a katalogu archiwalnego nie można odtworzyć.")
+
     output = {
         "source": " + ".join(sorted({item.get("source", "Partner") for item in existing.values()})),
         "fetchedAt": now,
         "count": len(existing),
         "items": list(existing.values()),
     }
-    OUT.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Feed Awin: dodano/zaktualizowano {added} produktów; łącznie {len(existing)}.")
+    OUT.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    print(f"Feed Awin: przetworzono {len(feed_entries)} feedów; dodano/zaktualizowano {added} produktów; łącznie {len(existing)}; błędne feedy: {failed_feeds}.")
     print(
         f"Awin obrazy: {image_accepted_count}/{image_source_count} zaakceptowanych; "
         f"domeny źródłowe: {', '.join(f'{host} ({count})' for host, count in sorted(image_host_counts.items())) or 'brak'}."
