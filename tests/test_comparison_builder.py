@@ -47,6 +47,14 @@ class ComparisonBuilderTests(unittest.TestCase):
         offers = result["products"][0]["offers"]
         self.assertEqual({o["store"] for o in offers}, {"Fresh A", "Fresh B"})
 
+    def test_ceneo_aggregate_lowest_price_is_not_treated_as_a_store(self):
+        items = [
+            self.offer("Sklep A", 100),
+            self.offer("Ceneo — porównanie ofert", 90, source="Ceneo"),
+        ]
+        result = build_comparisons(items, {}, {"shop.example"}, self.now)
+        self.assertFalse(any(p["id"].startswith("feed-") for p in result["products"]))
+
     def test_duplicate_merchant_does_not_create_false_comparison(self):
         items = [self.offer("Sklep A", 100), self.offer("sklep a", 90)]
         result = build_comparisons(items, {}, {"shop.example"}, self.now)
