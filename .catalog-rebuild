@@ -12,3 +12,4 @@ Rebuild compact search index with multiword phrase postings.
 Split the global search index into 16 token-hash buckets to reduce mobile downloads.
 Refresh catalog after Awin taxonomy and comparison-source validation fixes.
 Refresh catalog to purge legacy warranty/service SKUs from published shards.
+Verify the multi-feed Awin importer against the current publisher feed list.
