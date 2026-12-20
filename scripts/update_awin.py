@@ -65,16 +65,16 @@ def category_for(value, product_name=""):
         if any(term in name for term in terms):
             return label
 
-    if any(x in category for x in ("accessories", "peripherals", "akcesoria", "peryferia", "fotel gaming")):
-        return "Akcesoria komputerowe"
+    if any(x in category for x in ("motoryzacja", "samochod", "motocykl", "opon", "auto parts")):
+        return "Motoryzacja"
     if any(x in category for x in ("desktop", "komputer stacjonarny", "pc tower")):
         return "Komputery stacjonarne"
     if any(x in category for x in ("laptop", "notebook", "chromebook", "komputer przenośny")):
         return "Laptopy"
     if any(x in category for x in ("monitor", "display", "wyświetlacz")):
         return "Monitory"
-    if any(x in category for x in ("motoryzacja", "samochod", "motocykl", "opon", "auto parts")):
-        return "Motoryzacja"
+    if any(x in category for x in ("accessories", "peripherals", "akcesoria", "peryferia", "fotel gaming")):
+        return "Akcesoria komputerowe"
     if any(x in category for x in ("elektronika użytkowa", "elektronika samochodowa", "komputer", "computer", "electronics", "elektronika")):
         return "Elektronika"
     if any(x in category for x in ("światła i oświetlenie", "oświetlenie", "lampy", "żarówk", "latarki")):
@@ -286,7 +286,6 @@ def main():
         if not name or price <= 0 or currency != "PLN" or not url or not merchant:
             continue
         # Exclude non-product service/warranty SKUs from the public shopping catalog.
-        name_lower = name.casefold()
         if is_non_product_offer(name, category_raw):
             continue
         if not product_id:
