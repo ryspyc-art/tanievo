@@ -37,6 +37,9 @@ def category_for(value, product_name=""):
     category = str(value or "").casefold()
     name = str(product_name or "").casefold()
 
+    if any(term in name for term in ("etui", "pokrowiec", "podstawka", "stacja dokująca", "dock", "adapter", "mysz", "klawiatur", "futerał", "uchwyt", "akcesori")):
+        return "Akcesoria komputerowe"
+
     specific = [
         ("Projektory", ("projektor", "projector")),
         ("Kamery i aparaty", ("aparat fotograficzny", "kamera cyfrowa", "kamera sportowa", "webcam", "web camera", "digital camera", "mirrorless", "dslr")),
@@ -45,9 +48,9 @@ def category_for(value, product_name=""):
         ("Monitory", ("monitor", "display")),
         ("Laptopy", ("laptop", "notebook", "chromebook", "komputer przenośny")),
         ("Komputery stacjonarne", ("desktop", "komputer stacjonarny", "pc tower", "minikomputer", "mini pc")),
+        ("Gaming", ("kontroler do gier", "gamepad", "gaming controller", "konsola", "console", "joystick")),
         ("Telefony", ("smartfon", "smartphone", "telefon komórk", "mobile phone")),
         ("Audio", ("słuchawk", "headphone", "earbud", "głośnik", "speaker", "soundbar", "audio")),
-        ("Gaming", ("kontroler do gier", "gamepad", "gaming controller", "konsola", "console", "joystick")),
         ("Oświetlenie", ("światła i oświetlenie", "oświetlenie", "lampy", "żarówk", "latarki", "led strip", "led bulb")),
         ("Narzędzia", ("narzędzia", "wiertarka", "szlifierka", "drill", "sander", "tool set")),
         ("AGD", ("sprzęt agd", "odkurzacz", "ekspres do kawy", "czajnik", "blender", "mikser", "washing machine", "lodówka", "zmywarka")),
@@ -61,9 +64,6 @@ def category_for(value, product_name=""):
     for label, terms in specific:
         if any(term in name for term in terms):
             return label
-
-    if any(term in name for term in ("etui", "pokrowiec", "podstawka", "stacja dokująca", "dock", "adapter", "mysz", "klawiatur", "futerał", "uchwyt", "akcesori")):
-        return "Akcesoria komputerowe"
 
     if any(x in category for x in ("accessories", "peripherals", "akcesoria", "peryferia", "fotel gaming")):
         return "Akcesoria komputerowe"
