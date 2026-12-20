@@ -5,6 +5,7 @@
   const status = document.getElementById("comparisonStatus");
   const sort = document.getElementById("comparisonSort");
   const allowedHosts = new Set(["www.amazon.pl", "www.x-kom.pl"]);
+  const MAX_AGE_MS = 72 * 60 * 60 * 1000;
   const money = value => new Intl.NumberFormat("pl-PL", {style:"currency",currency:"PLN"}).format(value);
   const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
     "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
@@ -19,43 +20,57 @@
       return u.protocol === "https:" && allowedHosts.has(u.hostname) && !u.username && !u.password ? u.href : "";
     } catch { return ""; }
   };
-  const total = offer => Number.isFinite(offer.shipping) ? offer.price + offer.shipping : null;
+  const validPrice = offer => Number.isFinite(Number(offer.price)) && Number(offer.price) > 0;
+  const checkedTime = offer => Date.parse(offer.checkedAt);
+  const isFresh = (offer, now) => {
+    const checked = checkedTime(offer);
+    return Number.isFinite(checked) && checked <= now && now - checked <= MAX_AGE_MS;
+  };
+  const total = offer => Number.isFinite(offer.shipping) ? Number(offer.price) + offer.shipping : null;
+
+  function offerRow(offer, stale) {
+    const href = safeUrl(offer.url);
+    const knownTotal = stale ? null : total(offer);
+    return `<article class="offer-row${stale ? " offer-row-stale" : ""}">
+      <div class="offer-main"><strong>${escapeHTML(offer.store)}</strong><span class="offer-condition">${escapeHTML(offer.condition)}</span><p>${escapeHTML(offer.availability)}</p></div>
+      <div class="offer-price"><strong>${stale ? "Cena wymaga odświeżenia" : money(Number(offer.price))}</strong><span>${stale ? "Nie pokazujemy starej ceny jako aktualnej" : "Cena produktu"}</span></div>
+      <div class="offer-delivery"><strong>${stale || offer.shipping === null ? "Do potwierdzenia" : offer.shipping === 0 ? "0,00 zł" : money(offer.shipping)}</strong><span>Dostawa</span></div>
+      <div class="offer-total"><strong>${knownTotal === null ? "Nieznany" : money(knownTotal)}</strong><span>Łącznie</span></div>
+      <div class="offer-action"><a href="${href}" target="_blank" rel="${offer.affiliate ? "sponsored nofollow noopener noreferrer" : "nofollow noopener noreferrer"}">${stale ? "Sprawdź aktualną cenę ↗" : "Przejdź do sklepu ↗"}</a></div>
+      <p class="offer-checked">${stale ? "Ostatnia znana aktualizacja danych: " : "Aktualizacja danych: "}${date(offer.checkedAt)} · ${escapeHTML(offer.shippingNote)}</p>
+    </article>`;
+  }
+
   function render(products) {
     const mode = sort.value;
+    const now = Date.now();
+    let freshCount = 0;
+    let staleCount = 0;
     root.innerHTML = products.map(product => {
-      const now = Date.now();
-      const maxAgeMs = 72 * 60 * 60 * 1000;
-      const offers = [...product.offers].filter(o => {
-        const checked = Date.parse(o.checkedAt);
-        return safeUrl(o.url) && Number.isFinite(Number(o.price)) && Number(o.price) > 0 &&
-          Number.isFinite(checked) && checked <= now && now - checked <= maxAgeMs;
-      }).sort((a,b) => {
-        if (mode === "price") return a.price - b.price;
+      const validOffers = (Array.isArray(product.offers) ? product.offers : []).filter(o =>
+        safeUrl(o.url) && validPrice(o) && Number.isFinite(checkedTime(o)) && checkedTime(o) <= now
+      );
+      const currentOffers = validOffers.filter(o => isFresh(o, now)).sort((a,b) => {
+        if (mode === "price") return Number(a.price) - Number(b.price);
         const at = total(a), bt = total(b);
         if (at === null && bt !== null) return 1;
         if (at !== null && bt === null) return -1;
-        return at === null ? a.price - b.price : at - bt;
+        return at === null ? Number(a.price) - Number(b.price) : at - bt;
       });
-      const rows = offers.map(offer => {
-        const knownTotal = total(offer);
-        const href = safeUrl(offer.url);
-        return `<article class="offer-row">
-          <div class="offer-main"><strong>${escapeHTML(offer.store)}</strong><span class="offer-condition">${escapeHTML(offer.condition)}</span><p>${escapeHTML(offer.availability)}</p></div>
-          <div class="offer-price"><strong>${money(offer.price)}</strong><span>Cena produktu</span></div>
-          <div class="offer-delivery"><strong>${offer.shipping === null ? "Do potwierdzenia" : offer.shipping === 0 ? "0,00 zł" : money(offer.shipping)}</strong><span>Dostawa</span></div>
-          <div class="offer-total"><strong>${knownTotal === null ? "Nieznany" : money(knownTotal)}</strong><span>Łącznie</span></div>
-          <div class="offer-action"><a href="${href}" target="_blank" rel="${offer.affiliate ? "sponsored nofollow noopener noreferrer" : "nofollow noopener noreferrer"}">Przejdź do sklepu ↗</a></div>
-          <p class="offer-checked">Aktualizacja danych: ${date(offer.checkedAt)} · ${escapeHTML(offer.shippingNote)}</p>
-        </article>`;
-      }).join("");
+      const staleOffers = validOffers.filter(o => !isFresh(o, now));
+      freshCount += currentOffers.length;
+      staleCount += staleOffers.length;
+      const currentRows = currentOffers.map(o => offerRow(o, false)).join("");
+      const staleRows = staleOffers.map(o => offerRow(o, true)).join("");
       return `<section class="product-compare">
-        <div class="product-heading"><div><span class="eyebrow">DOPASOWANIE MODELU</span><h2>${escapeHTML(product.name)}</h2><p>Producent: ${escapeHTML(product.manufacturer)} · Kod: <b>${escapeHTML(product.modelCode)}</b> · EAN: <b>${escapeHTML(product.ean)}</b></p><p>${escapeHTML(product.variant)}</p></div><span class="offer-count">${offers.length} bezpośrednie oferty</span></div>
-        <div class="offer-list">${rows || "<p>Brak aktualnych ofert spełniających warunki walidacji (dane starsze niż 72 godziny są ukrywane).</p>"}</div>
+        <div class="product-heading"><div><span class="eyebrow">DOPASOWANIE MODELU</span><h2>${escapeHTML(product.name)}</h2><p>Producent: ${escapeHTML(product.manufacturer)} · Kod: <b>${escapeHTML(product.modelCode)}</b> · EAN: <b>${escapeHTML(product.ean)}</b></p><p>${escapeHTML(product.variant)}</p></div><span class="offer-count">${currentOffers.length} aktualnych ofert</span></div>
+        <div class="offer-list">${currentRows || '<p>Brak świeżych ofert. Nie prezentujemy starych cen jako aktualnych.</p>'}</div>
+        ${staleRows ? `<details class="stale-offers"><summary>Oferty wymagające ponownego sprawdzenia (${staleOffers.length})</summary><p class="stale-notice">Ostatnia znana cena nie jest aktualną ofertą. Kliknij, aby sprawdzić bieżącą cenę bezpośrednio u sprzedawcy.</p><div class="offer-list">${staleRows}</div></details>` : ""}
       </section>`;
     }).join("");
-    const count = products.reduce((n,p)=>n+p.offers.filter(o=>safeUrl(o.url)).length,0);
-    status.textContent = `Modele: ${products.length} · ${count} aktualnych ofert (dane starsze niż 72 godziny są ukrywane). Sortowanie: ${mode === "price" ? "cena produktu" : "znany koszt całkowity (cena + dostawa)"}.`;
+    status.textContent = `Modele: ${products.length} · ${freshCount} aktualnych ofert · ${staleCount} ofert wymaga ponownego sprawdzenia. Aktualne oferty sortowane według: ${mode === "price" ? "ceny produktu" : "znanego kosztu całkowitego"}.`;
   }
+
   fetch(dataUrl + "?v=" + encodeURIComponent(Date.now()), {cache:"no-store"})
     .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(data => {

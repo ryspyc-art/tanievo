@@ -24,7 +24,7 @@ jobs:
       - name: Sprawdź składnię skryptów Python
         run: python -m py_compile scripts/update_ceneo.py scripts/update_awin.py scripts/expire_coupons.py
       - name: Sprawdź składnię JavaScript
-        run: node --check app.js && node --check coupon-manager.js
+        run: node --check app.js && node --check coupon-manager.js && node --check porownywarka.js
       - name: Sprawdź dane kuponów
         run: python scripts/expire_coupons.py
       - name: Uruchom testy
