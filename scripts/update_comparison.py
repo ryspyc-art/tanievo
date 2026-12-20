@@ -20,7 +20,7 @@ BASE_ALLOWED_HOSTS = {"www.amazon.pl", "www.x-kom.pl", "ceneo.pl", "www.ceneo.pl
 
 
 def normalize_ean(value):
-    digits = re.sub(r"\\D", "", str(value or ""))
+    digits = re.sub(r"\D", "", str(value or ""))
     return digits if len(digits) in {8, 12, 13, 14} else ""
 
 
@@ -45,7 +45,7 @@ def safe_product_url(value, hosts):
             return ""
         if parsed.username or parsed.password or parsed.port not in (None, 443):
             return ""
-        return urllib.parse.urlunsplit(("https", host, parsed.path, parsed.query, ""))
+        return urllib.parse.urlunsplit(("https", host, parsed.path, parsed.query, parsed.fragment))
     except (TypeError, ValueError, UnicodeError):
         return ""
 
@@ -155,7 +155,7 @@ def main():
     existing = json.loads(COMPARISONS.read_text(encoding="utf-8")) if COMPARISONS.exists() else {}
     items = source.get("items", []) if isinstance(source, dict) else []
     result = build_comparisons(items, existing)
-    COMPARISONS.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    COMPARISONS.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Porównywarka: dodano/odświeżono {sum(str(p.get('id', '')).startswith('feed-') for p in result['products'])} modeli z co najmniej dwiema świeżymi ofertami.")
 
 
