@@ -440,3 +440,22 @@ class SiteIntegrityTests(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+
+
+class ComparisonFreshnessRegressionTests(unittest.TestCase):
+    def test_stale_comparison_offers_are_visible_but_never_presented_as_current_prices(self):
+        script = (ROOT / "porownywarka.js").read_text(encoding="utf-8")
+        page = (ROOT / "porownywarka.html").read_text(encoding="utf-8")
+        self.assertIn("const MAX_AGE_MS = 72 * 60 * 60 * 1000;", script)
+        self.assertIn("const staleOffers = validOffers.filter(o => !isFresh(o, now));", script)
+        self.assertIn("Cena wymaga odświeżenia", script)
+        self.assertIn("Nie pokazujemy starej ceny jako aktualnej", script)
+        self.assertIn("Sprawdź aktualną cenę", script)
+        self.assertIn("stale-offers", page)
+
+    def test_acer_banner_does_not_publish_expired_december_codes(self):
+        html = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn("Sprawdź aktualne oferty Acer", html)
+        for expired_code in ("RFB10", "MYSTERY", "WEEKEND5", "GPU10", "SAVE10"):
+            with self.subTest(code=expired_code):
+                self.assertNotIn(expired_code, html)
