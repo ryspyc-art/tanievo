@@ -25,6 +25,17 @@ class AwinImporterTests(unittest.TestCase):
     def test_maps_acer_desktop_category(self):
         self.assertEqual(awin.category_for("Desktops"), "Komputery stacjonarne")
 
+    def test_specific_product_title_overrides_generic_feed_category(self):
+        self.assertEqual(awin.category_for("computer accessories", "Acer Basic X1328Wi Projector"), "Projektory")
+        self.assertEqual(awin.category_for("computer accessories", "PackardBell The Dot Bass, Słuchawki Audio Bluetooth"), "Audio")
+        self.assertEqual(awin.category_for("computer accessories", "Podstawka na notebooka ze stacją dokującą"), "Akcesoria komputerowe")
+        self.assertEqual(awin.category_for("computer accessories", "Kontroler do gier dla smartfonów"), "Gaming")
+
+    def test_filters_service_and_warranty_skus(self):
+        self.assertTrue(awin.is_non_product_offer("4 lata serwisu gwarancyjnego Carry-in"))
+        self.assertTrue(awin.is_non_product_offer("Extended warranty service plan"))
+        self.assertFalse(awin.is_non_product_offer("Acer Nitro gaming laptop"))
+
     def test_maps_sport_category(self):
         self.assertEqual(awin.category_for("trekking backpack"), "Sport i outdoor")
 
