@@ -4,7 +4,7 @@
   const root = document.getElementById("comparisonResults");
   const status = document.getElementById("comparisonStatus");
   const sort = document.getElementById("comparisonSort");
-  const allowedHosts = new Set(["www.amazon.pl", "www.x-kom.pl"]);
+  let allowedHosts = new Set(["www.amazon.pl", "www.x-kom.pl", "ceneo.pl", "www.ceneo.pl"]);
   const MAX_AGE_MS = 72 * 60 * 60 * 1000;
   const money = value => new Intl.NumberFormat("pl-PL", {style:"currency",currency:"PLN"}).format(value);
   const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -75,6 +75,9 @@
     .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(data => {
       if (!data || !Array.isArray(data.products)) throw new Error("Nieprawidłowy format katalogu porównań.");
+      for (const host of Array.isArray(data.allowedHosts) ? data.allowedHosts : []) {
+        if (typeof host === "string" && /^(?:[a-z0-9-]+\\.)*[a-z0-9-]+$/.test(host)) allowedHosts.add(host.toLowerCase());
+      }
       render(data.products);
       sort.addEventListener("change", () => render(data.products));
       document.getElementById("dataUpdated").textContent = date(data.updatedAt);
