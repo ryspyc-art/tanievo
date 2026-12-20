@@ -97,6 +97,62 @@ class AwinImporterTests(unittest.TestCase):
             self.assertEqual(payload["items"][0]["brand"], "Marka Test")
             self.assertEqual(payload["items"][0]["variant"], "16 GB RAM")
 
+    def test_import_removes_legacy_service_skus_from_published_catalog(self):
+        import json
+        from datetime import datetime, timezone
+
+        csv_data = (
+            "product_name,search_price,currency,aw_deep_link,merchant_name,aw_product_id\\n"
+            "Nowy produkt,199,PLN,https://shop.example/new,Sklep Test,123\\n"
+        )
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self, *args):
+                return csv_data.encode("utf-8")
+
+        class FakeOpener:
+            def open(self, request, timeout):
+                return FakeResponse()
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            catalog = root / "data" / "catalog"
+            catalog.mkdir(parents=True)
+            now = datetime.now(timezone.utc).isoformat()
+            items = [
+                {"id": "legacy-service", "name": "4 lata serwisu gwarancyjnego", "category": "Akcesoria komputerowe",
+                 "source": "Awin", "updatedAt": now, "productUrl": "https://shop.example/service"},
+                {"id": "keep-product", "name": "Acer Nitro Myszka Gamingowa II", "category": "Akcesoria komputerowe",
+                 "source": "Awin", "updatedAt": now, "productUrl": "https://shop.example/mouse"},
+            ]
+            (catalog / "products-000.json").write_text(json.dumps({"items": items}), encoding="utf-8")
+            (catalog / "manifest.json").write_text(
+                json.dumps({"files": [{"file": "products-000.json"}]}), encoding="utf-8"
+            )
+            output = root / "products.json"
+            previous = Path.cwd()
+            try:
+                os.chdir(root)
+                env = {
+                    "AWIN_FEED_URL": "https://feed.example/catalog.csv",
+                    "AWIN_FEED_ALLOWED_HOSTS": "feed.example",
+                    "AWIN_ALLOWED_PRODUCT_HOSTS": "shop.example",
+                }
+                with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \\
+                     patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()):
+                    self.assertEqual(awin.main(), 0)
+                payload = json.loads(output.read_text(encoding="utf-8"))
+                names = {item["name"] for item in payload["items"]}
+                self.assertIn("Acer Nitro Myszka Gamingowa II", names)
+                self.assertIn("Nowy produkt", names)
+                self.assertFalse(any("gwarancyjnego" in name for name in names))
+            finally:
+                os.chdir(previous)
+
     def test_product_link_from_unapproved_host_is_skipped(self):
         csv_data = (
             "product_name,search_price,currency,aw_deep_link,merchant_name,aw_product_id\n"
