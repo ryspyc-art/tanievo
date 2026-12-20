@@ -19,11 +19,15 @@ Ceny z feedu są traktowane jako aktualne tylko wtedy, gdy data aktualizacji mie
 
 - `data/catalog/manifest.json` — manifest publikowanego katalogu oraz lista plików podzielonych na kategorie.
 - `data/catalog/category-*.json` — porcje katalogu generowane przez importer i publikator.
-- `scripts/update_awin.py` — importer feedu CSV Awin z walidacją HTTPS, dokładną listą dozwolonych hostów i kontrolą przekierowań.
+- `scripts/update_awin.py` — importer pojedynczego feedu Awin lub listy feedów wydawcy; importuje aktywne standardowe feedy CSV, waliduje HTTPS i hosty oraz kontroluje przekierowania.
 - `scripts/update_ceneo.py` — importer Ceneo, uruchamiany wyłącznie po spełnieniu warunku zatwierdzenia integracji.
 - `scripts/update_price_history.py` — zapis dziennych pomiarów cen; historia jest ograniczana do 90 dni i maksymalnie 10 000 produktów.
 - `scripts/publish_catalog.py` — dzieli katalog i historię cen na pliki publikacyjne.
 - `.github/workflows/update-ceneo.yml` — cykliczna aktualizacja katalogu i historii cen (co 6 godzin) oraz możliwość ręcznego uruchomienia.
+
+### Konfiguracja wielu feedów Awin
+
+Aby pobierać produkty ze wszystkich dostępnych programów partnerskich, dodaj w GitHub: **Settings → Secrets and variables → Actions → New repository secret** sekret `AWIN_FEED_LIST_URL`. Wartością jest adres listy feedów skopiowany z Awin Toolbox → Create-a-Feed. Awin udostępnia listę CSV pod adresem `https://productdata.awin.com/datafeed/list/apikey/{DATA_FEED_KEY}` lub `https://ui.awin.com/productdata-darwin-download/publisher/{PUBLISHER_ID}/{DATA_FEED_KEY}/1/feedList` (dla konta wydawcy podstaw właściwy identyfikator). Klucz Data Feed jest odrębny od Publisher API Key. Nie umieszczaj klucza w repozytorium ani w publicznym pliku. Importer pobiera wyłącznie aktywne standardowe feedy Awin w formacie CSV, odrzuca feedy Google i nieaktywne programy. Jeśli lista nie jest skonfigurowana, zachowany jest dotychczasowy pojedynczy sekret `AWIN_FEED_URL` jako tryb zgodności.
 - `tests/` — testy importerów, katalogu, stron i konfiguracji.
 
 Katalog publikacyjny jest odczytywany przez przeglądarkę z plików w `data/catalog/`. Plik roboczy `products.json` jest tworzony w trakcie workflow i nie jest docelowym plikiem publikacyjnym. Liczba rekordów i podział na pliki zmieniają się wraz z feedem; wartość `count` w manifeście jest liczbą rekordów, a nie gwarantowaną liczbą unikalnych modeli.
