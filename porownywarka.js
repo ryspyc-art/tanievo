@@ -51,20 +51,20 @@
     const now = Date.now();
     let freshCount = 0, staleCount = 0, shownProducts = 0;
     const html = products.map(product => {
-      const offers = (Array.isArray(product.offers) ? product.offers : []).filter(o =>
+      const validOffers = (Array.isArray(product.offers) ? product.offers : []).filter(o =>
         safeUrl(o.url) && validPrice(o) && Number.isFinite(checkedTime(o)) && checkedTime(o) <= now
       );
       const searchable = [product.name, product.manufacturer, product.modelCode, product.ean, product.variant,
-        ...offers.map(o => o.store)].join(" ").toLocaleLowerCase("pl-PL");
+        ...validOffers.map(o => o.store)].join(" ").toLocaleLowerCase("pl-PL");
       if (query && !searchable.includes(query)) return "";
-      const currentOffers = offers.filter(o => isFresh(o, now)).sort((a,b) => {
+      const currentOffers = validOffers.filter(o => isFresh(o, now)).sort((a,b) => {
         if (mode === "price") return Number(a.price) - Number(b.price);
         const at = total(a), bt = total(b);
         if (at === null && bt !== null) return 1;
         if (at !== null && bt === null) return -1;
         return at === null ? Number(a.price) - Number(b.price) : at - bt;
       });
-      const staleOffers = offers.filter(o => !isFresh(o, now));
+      const staleOffers = validOffers.filter(o => !isFresh(o, now));
       freshCount += currentOffers.length;
       staleCount += staleOffers.length;
       const visibleCurrent = freshnessMode === "stale" ? [] : currentOffers;
