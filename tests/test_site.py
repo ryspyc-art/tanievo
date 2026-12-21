@@ -447,7 +447,7 @@ class ComparisonFreshnessRegressionTests(unittest.TestCase):
         script = (ROOT / "porownywarka.js").read_text(encoding="utf-8")
         page = (ROOT / "porownywarka.html").read_text(encoding="utf-8")
         self.assertIn("const MAX_AGE_MS = 72 * 60 * 60 * 1000;", script)
-        self.assertRegex(script, r"const staleOffers = [A-Za-z_$][\\w$]*\\.filter\\(o => !isFresh\\(o, now\\)\\);")
+        self.assertRegex(script, r"const staleOffers = \\w+\\.filter\\(o => !isFresh\\(o, now\\)\\);")
         self.assertIn("const currentOffers =", script)
         self.assertIn("Cena wymaga odświeżenia", script)
         self.assertIn("Nie pokazujemy starej ceny jako aktualnej", script)
