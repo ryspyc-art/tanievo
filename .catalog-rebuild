@@ -15,3 +15,5 @@ Refresh catalog to purge legacy warranty/service SKUs from published shards.
 Verify the multi-feed Awin importer against the current publisher feed list.
 Refresh catalog after placeholder-image rejection and approved advertiser allowlist changes.
 Re-run catalog import after Awin feed diagnostics and deep_link compatibility fix.
+
+Importer refresh after FX conversion, EAN/MPN matching, and partner image-host validation.

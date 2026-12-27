@@ -180,6 +180,8 @@ def fetch_feed(url):
 
 
 MAX_FEEDS = 200
+SUPPORTED_FX_CURRENCIES = {"USD", "CNY", "EUR", "GBP"}
+FX_API_URL = "https://api.frankfurter.app/latest?from=PLN&to=CNY,EUR,GBP,USD"
 FEED_LIST_HOSTS = {"productdata.awin.com", "ui.awin.com"}
 PRODUCT_FEED_HOSTS = {"productdata.awin.com"}
 
@@ -252,6 +254,26 @@ def restore_published_catalog():
     return False
 
 
+def load_pln_rates():
+    """Fetch dated market rates where each rate is foreign currency per 1 PLN."""
+    request = urllib.request.Request(
+        FX_API_URL,
+        headers={"User-Agent": "TanievoCatalog/1.1", "Accept": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=15) as response:
+        payload = json.loads(response.read(256 * 1024).decode("utf-8"))
+    rate_date = datetime.strptime(str(payload.get("date", "")), "%Y-%m-%d").date()
+    today = datetime.now(timezone.utc).date()
+    if rate_date > today or (today - rate_date).days > 7:
+        raise RuntimeError("Kursy walut są nieaktualne.")
+    rates = payload.get("rates", {})
+    return {
+        currency: float(rate)
+        for currency, rate in rates.items()
+        if currency in SUPPORTED_FX_CURRENCIES and float(rate) > 0
+    }, rate_date.isoformat()
+
+
 def main():
     feed_list_url = os.environ.get("AWIN_FEED_LIST_URL", "").strip()
     single_feed_url = os.environ.get("AWIN_FEED_URL", "").strip()
@@ -262,7 +284,7 @@ def main():
         return 0
 
     product_hosts = allowed_hosts("AWIN_ALLOWED_PRODUCT_HOSTS")
-    image_hosts = allowed_hosts("AWIN_ALLOWED_IMAGE_HOSTS")
+    image_hosts = allowed_hosts("AWIN_ALLOWED_IMAGE_HOSTS") | {"ae-pic-a1.aliexpress-media.com", "static2-ecemea.acer.com"}
     if not product_hosts:
         raise RuntimeError("Brak AWIN_ALLOWED_PRODUCT_HOSTS — import produktów jest zablokowany.")
 
@@ -333,6 +355,9 @@ def main():
     image_source_count = 0
     image_host_counts = {}
     image_accepted_count = 0
+    fx_rates = None
+    fx_date = ""
+    converted_count = 0
     now = datetime.now(timezone.utc).isoformat()
 
     for feed_entry in feed_entries:
@@ -353,7 +378,7 @@ def main():
         for row in reader:
             row_count += 1
             row_keys = {str(key).strip().lower() for key in row if key}
-            currency_value = first(row, "currency", "currency_code").upper() or "(brak)"
+            currency_value = first(row, "currency", "currency_code", "price_currency", "search_price_currency", "price_currency_code").upper() or "(brak)"
             currency_counts[currency_value] = currency_counts.get(currency_value, 0) + 1
             for field in ("search_price", "price", "product_price", "rrp_price"):
                 if field in row_keys:
@@ -370,7 +395,8 @@ def main():
             # Apply the same exact advertiser allowlist to single-feed and feed-list imports.
             if not merchant or merchant.casefold() not in allowed_advertisers:
                 continue
-            raw_image = first(row, "merchant_image_url", "image_url", "image", "aw_image_url")
+            # Prefer product-specific image fields; merchant_image_url may be a logo.
+            raw_image = first(row, "aw_image_url", "product_image_url", "image_url", "image", "merchant_image_url")
             if raw_image:
                 image_source_count += 1
                 try:
@@ -385,14 +411,39 @@ def main():
             category_raw = first(row, "merchant_category", "category_name", "category", "category_name_path")
             product_id = first(row, "aw_product_id", "product_id", "id", "ean")
             ean = first(row, "ean", "gtin", "product_ean", "product_gtin", "barcode", "upc")
-            model_code = first(row, "mpn", "product_mpn", "manufacturer_part_number", "manufacturer part number", "model_number", "model")
+            model_code = first(row, "mpn", "product_mpn", "manufacturer_part_number", "manufacturer part number", "model_number", "product_model", "product_model_number", "model")
             brand = first(row, "brand_name", "product_brand", "brand", "manufacturer")
             variant = first(row, "product_variant", "variant", "colour", "color", "size")
             try:
-                price = float(price_raw.replace("PLN", "").replace(" ", "").replace(",", "."))
+                normalized_price = (
+                    price_raw.replace("\u00a0", "").replace(" ", "")
+                    .replace("PLN", "").replace("USD", "").replace("CNY", "")
+                    .replace("EUR", "").replace("GBP", "").replace("$", "")
+                    .replace("€", "").replace("¥", "").replace(",", ".")
+                )
+                original_price = float(normalized_price)
             except (AttributeError, ValueError):
                 continue
-            if not name or price <= 0 or currency != "PLN" or not url or not merchant:
+            if not name or original_price <= 0 or not url or not merchant:
+                continue
+            if currency == "PLN":
+                price = original_price
+                fx_rate_to_pln = 1.0
+            elif currency in SUPPORTED_FX_CURRENCIES:
+                if fx_rates is None:
+                    try:
+                        fx_rates, fx_date = load_pln_rates()
+                    except Exception as exc:
+                        fx_rates = {}
+                        print(f"Awin: nie pobrano kursów walut ({type(exc).__name__}); pomijam ceny inne niż PLN.", file=sys.stderr)
+                foreign_per_pln = fx_rates.get(currency, 0)
+                if not foreign_per_pln:
+                    continue
+                fx_rate_to_pln = 1.0 / foreign_per_pln
+                price = original_price * fx_rate_to_pln
+                converted_count += 1
+            else:
+                # Unknown currency is never silently interpreted as PLN.
                 continue
             if is_non_product_offer(name, category_raw):
                 continue
@@ -417,6 +468,11 @@ def main():
                 "updatedAt": now,
                 "availability": first(row, "stock_status", "availability") or "Sprawdź u sprzedawcy",
             }
+            if currency != "PLN":
+                existing[key]["originalPrice"] = round(original_price, 4)
+                existing[key]["originalCurrency"] = currency
+                existing[key]["fxRateToPLN"] = round(fx_rate_to_pln, 8)
+                existing[key]["fxDate"] = fx_date
             if ean:
                 existing[key]["ean"] = ean
             if model_code:
@@ -450,7 +506,7 @@ def main():
         "items": list(existing.values()),
     }
     OUT.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Feed Awin: przetworzono {len(feed_entries)} feedów; dodano/zaktualizowano {added} produktów; łącznie {len(existing)}; błędne feedy: {failed_feeds}.")
+    print(f"Feed Awin: przetworzono {len(feed_entries)} feedów; dodano/zaktualizowano {added} produktów; łącznie {len(existing)}; błędne feedy: {failed_feeds}; przeliczone waluty: {converted_count}.")
     print(
         f"Awin obrazy: {image_accepted_count}/{image_source_count} zaakceptowanych; "
         f"domeny źródłowe: {', '.join(f'{host} ({count})' for host, count in sorted(image_host_counts.items())) or 'brak'}."

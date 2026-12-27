@@ -146,6 +146,85 @@ class AwinImporterTests(unittest.TestCase):
             finally:
                 os.chdir(previous)
 
+    def test_converts_supported_foreign_currency_to_pln_and_prefers_product_image(self):
+        import json
+
+        csv_data = (
+            "product_name,search_price,currency,aw_deep_link,merchant_name,aw_product_id,ean,mpn,brand_name,aw_image_url,merchant_image_url\n"
+            "Laptop USD,100,USD,https://shop.example/laptop,Sklep Test,123,5901234123457,ABC-123,Marka Test,https://ae-pic-a1.aliexpress-media.com/product.jpg,https://ae-pic-a1.aliexpress-media.com/logo.jpg\n"
+        )
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self, *args):
+                return csv_data.encode("utf-8")
+
+        class FakeOpener:
+            def open(self, request, timeout):
+                return FakeResponse()
+
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "products.json"
+            env = {
+                "AWIN_FEED_URL": "https://feed.example/catalog.csv",
+                "AWIN_FEED_ALLOWED_HOSTS": "feed.example",
+                "AWIN_ALLOWED_PRODUCT_HOSTS": "shop.example",
+                "AWIN_ALLOWED_IMAGE_HOSTS": "",
+                "AWIN_FEED_ADVERTISER_NAMES": "Sklep Test",
+            }
+            with patch.object(awin, "OUT", output):
+                with patch.dict(os.environ, env):
+                    with patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()):
+                        with patch.object(awin, "load_pln_rates", return_value=({"USD": 0.25}, "2026-12-27")):
+                            self.assertEqual(awin.main(), 0)
+
+            item = json.loads(output.read_text(encoding="utf-8"))["items"][0]
+            self.assertEqual(item["price"], 400.0)
+            self.assertEqual(item["currency"], "PLN")
+            self.assertEqual(item["originalPrice"], 100.0)
+            self.assertEqual(item["originalCurrency"], "USD")
+            self.assertEqual(item["fxDate"], "2026-12-27")
+            self.assertEqual(item["image"], "https://ae-pic-a1.aliexpress-media.com/product.jpg")
+            self.assertEqual(item["modelCode"], "ABC-123")
+
+    def test_unknown_currency_is_not_mistaken_for_pln(self):
+        import json
+
+        csv_data = (
+            "product_name,search_price,currency,deep_link,merchant_name,product_id\n"
+            "Produkt bez waluty,100,XYZ,https://shop.example/item,Sklep Test,123\n"
+        )
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self, *args):
+                return csv_data.encode("utf-8")
+
+        class FakeOpener:
+            def open(self, request, timeout):
+                return FakeResponse()
+
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "products.json"
+            env = {
+                "AWIN_FEED_URL": "https://feed.example/catalog.csv",
+                "AWIN_FEED_ALLOWED_HOSTS": "feed.example",
+                "AWIN_ALLOWED_PRODUCT_HOSTS": "shop.example",
+                "AWIN_FEED_ADVERTISER_NAMES": "Sklep Test",
+            }
+            with patch.object(awin, "OUT", output):
+                with patch.dict(os.environ, env):
+                    with patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()):
+                        self.assertEqual(awin.main(), 0)
+            payload = json.loads(output.read_text(encoding="utf-8"))
+            self.assertFalse(any(item.get("name") == "Produkt bez waluty" for item in payload.get("items", [])))
+
     def test_imports_valid_pln_feed_and_writes_catalog(self):
         csv_data = (
             "product_name,price,currency,deep_link,merchant_name,product_id,ean,mpn,brand_name,product_variant\n"
