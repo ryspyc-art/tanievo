@@ -19,3 +19,5 @@ Re-run catalog import after Awin feed diagnostics and deep_link compatibility fi
 Importer refresh after FX conversion, EAN/MPN matching, and partner image-host validation.
 
 Re-import partner offers after enabling Awin product CDN and pruning expired price history.
+
+Refresh Awin feed after expanding the approved technology merchant allowlist.
