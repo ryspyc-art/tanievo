@@ -138,12 +138,12 @@ def validated_image_url(value, hosts):
     safe_url = validated_https_url(value, hosts)
     if not safe_url:
         return ""
-    path = urllib.parse.urlsplit(safe_url).path.casefold()
+    normalized_url = urllib.parse.unquote(safe_url).casefold()
     placeholder_markers = (
         "productno_selection", "no_selection", "no-image", "no_image",
         "placeholder", "default-image", "default_image",
     )
-    return "" if any(marker in path for marker in placeholder_markers) else safe_url
+    return "" if any(marker in normalized_url for marker in placeholder_markers) else safe_url
 
 
 class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
