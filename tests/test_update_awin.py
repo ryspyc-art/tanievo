@@ -148,7 +148,7 @@ class AwinImporterTests(unittest.TestCase):
 
     def test_imports_valid_pln_feed_and_writes_catalog(self):
         csv_data = (
-            "product_name,search_price,currency,aw_deep_link,merchant_name,aw_product_id,ean,mpn,brand_name,product_variant\n"
+            "product_name,price,currency,deep_link,merchant_name,product_id,ean,mpn,brand_name,product_variant\n"
             "Laptop testowy,2499.99,PLN,https://shop.example/laptop,Sklep Test,123,5901234123457,ABC-123,Marka Test,16 GB RAM\n"
         )
 
