@@ -8,7 +8,7 @@ CATALOG = Path("products.json")
 HISTORY = Path("price-history.json")
 HISTORY_SHARDS = Path("data/price-history")
 RETENTION_DAYS = 90
-MAX_TRACKED_PRODUCTS = 10000
+MAX_TRACKED_PRODUCTS = 20000
 
 
 def load_json(path, default):
@@ -37,6 +37,21 @@ def update_history(now=None):
     if not isinstance(products, dict):
         products = {}
     cutoff = (now.date() - timedelta(days=RETENTION_DAYS)).isoformat()
+    # Prune every product, not only products present in today's feed. This
+    # frees capacity for new offers instead of permanently pinning the first
+    # 10,000 products ever seen.
+    for product_id, points in list(products.items()):
+        if not isinstance(points, list):
+            products.pop(product_id, None)
+            continue
+        retained = [
+            point for point in points
+            if isinstance(point, dict) and str(point.get("date", "")) >= cutoff
+        ]
+        if retained:
+            products[product_id] = retained
+        else:
+            products.pop(product_id, None)
     added = 0
     for item in items if isinstance(items, list) else []:
         if not isinstance(item, dict):
