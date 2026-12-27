@@ -284,7 +284,7 @@ def main():
         return 0
 
     product_hosts = allowed_hosts("AWIN_ALLOWED_PRODUCT_HOSTS")
-    image_hosts = allowed_hosts("AWIN_ALLOWED_IMAGE_HOSTS") | {"ae-pic-a1.aliexpress-media.com", "static2-ecemea.acer.com"}
+    image_hosts = allowed_hosts("AWIN_ALLOWED_IMAGE_HOSTS") | {"ae-pic-a1.aliexpress-media.com", "static2-ecemea.acer.com", "images2.productserve.com"}
     if not product_hosts:
         raise RuntimeError("Brak AWIN_ALLOWED_PRODUCT_HOSTS — import produktów jest zablokowany.")
 

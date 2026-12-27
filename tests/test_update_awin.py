@@ -151,7 +151,7 @@ class AwinImporterTests(unittest.TestCase):
 
         csv_data = (
             "product_name,search_price,currency,aw_deep_link,merchant_name,aw_product_id,ean,mpn,brand_name,aw_image_url,merchant_image_url\n"
-            "Laptop USD,100,USD,https://shop.example/laptop,Sklep Test,123,5901234123457,ABC-123,Marka Test,https://ae-pic-a1.aliexpress-media.com/product.jpg,https://ae-pic-a1.aliexpress-media.com/logo.jpg\n"
+            "Laptop USD,100,USD,https://shop.example/laptop,Sklep Test,123,5901234123457,ABC-123,Marka Test,https://images2.productserve.com/product.jpg,https://images2.productserve.com/logo.jpg\n"
         )
 
         class FakeResponse:
@@ -187,7 +187,7 @@ class AwinImporterTests(unittest.TestCase):
             self.assertEqual(item["originalPrice"], 100.0)
             self.assertEqual(item["originalCurrency"], "USD")
             self.assertEqual(item["fxDate"], "2026-12-27")
-            self.assertEqual(item["image"], "https://ae-pic-a1.aliexpress-media.com/product.jpg")
+            self.assertEqual(item["image"], "https://images2.productserve.com/product.jpg")
             self.assertEqual(item["modelCode"], "ABC-123")
 
     def test_unknown_currency_is_not_mistaken_for_pln(self):
