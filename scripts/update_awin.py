@@ -284,7 +284,7 @@ def main():
         return 0
 
     product_hosts = allowed_hosts("AWIN_ALLOWED_PRODUCT_HOSTS")
-    image_hosts = allowed_hosts("AWIN_ALLOWED_IMAGE_HOSTS")
+    image_hosts = allowed_hosts("AWIN_ALLOWED_IMAGE_HOSTS") | {"ae-pic-a1.aliexpress-media.com", "static2-ecemea.acer.com"}
     if not product_hosts:
         raise RuntimeError("Brak AWIN_ALLOWED_PRODUCT_HOSTS — import produktów jest zablokowany.")
 
@@ -378,7 +378,7 @@ def main():
         for row in reader:
             row_count += 1
             row_keys = {str(key).strip().lower() for key in row if key}
-            currency_value = first(row, "currency", "currency_code").upper() or "(brak)"
+            currency_value = first(row, "currency", "currency_code", "price_currency", "search_price_currency", "price_currency_code").upper() or "(brak)"
             currency_counts[currency_value] = currency_counts.get(currency_value, 0) + 1
             for field in ("search_price", "price", "product_price", "rrp_price"):
                 if field in row_keys:
@@ -416,7 +416,7 @@ def main():
             variant = first(row, "product_variant", "variant", "colour", "color", "size")
             try:
                 normalized_price = (
-                    price_raw.replace("\\u00a0", "").replace(" ", "")
+                    price_raw.replace("\u00a0", "").replace(" ", "")
                     .replace("PLN", "").replace("USD", "").replace("CNY", "")
                     .replace("EUR", "").replace("GBP", "").replace("$", "")
                     .replace("€", "").replace("¥", "").replace(",", ".")
