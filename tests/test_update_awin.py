@@ -71,6 +71,13 @@ class AwinImporterTests(unittest.TestCase):
             "https://images.example/img/product-123.png",
         )
         self.assertEqual(
+            awin.validated_image_url(
+                "https://images2.productserve.com/?url=ssl%3Astatic.example%2Fproductno_selection",
+                {"images2.productserve.com"},
+            ),
+            "",
+        )
+        self.assertEqual(
             awin.validated_image_url("https://evil.example/img/product-123.png", hosts),
             "",
         )
