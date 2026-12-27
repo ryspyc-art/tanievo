@@ -136,8 +136,11 @@ class AwinImporterTests(unittest.TestCase):
                     "AWIN_FEED_ADVERTISER_NAMES": "Sklep A,Sklep B",
                     "AWIN_ALLOWED_PRODUCT_HOSTS": "shop.example",
                 }
-                with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \
-                     patch.object(awin, "fetch_feed", side_effect=lambda url: responses[url]):
+            with (
+                patch.object(awin, "OUT", output),
+                patch.dict(os.environ, env),
+                patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()),
+            ):
                     self.assertEqual(awin.main(), 0)
                 payload = json.loads(output.read_text(encoding="utf-8"))
                 self.assertEqual(payload["count"], 2)
@@ -175,9 +178,12 @@ class AwinImporterTests(unittest.TestCase):
                 "AWIN_ALLOWED_IMAGE_HOSTS": "",
                 "AWIN_FEED_ADVERTISER_NAMES": "Sklep Test",
             }
-            with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \\
-                 patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()), \\
-                 patch.object(awin, "load_pln_rates", return_value=({"USD": 0.25}, "2026-12-27")):
+            with (
+                patch.object(awin, "OUT", output),
+                patch.dict(os.environ, env),
+                patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()),
+                patch.object(awin, "load_pln_rates", return_value=({"USD": 0.25}, "2026-12-27")),
+            ):
                 self.assertEqual(awin.main(), 0)
 
             item = json.loads(output.read_text(encoding="utf-8"))["items"][0]
@@ -217,8 +223,11 @@ class AwinImporterTests(unittest.TestCase):
                 "AWIN_ALLOWED_PRODUCT_HOSTS": "shop.example",
                 "AWIN_FEED_ADVERTISER_NAMES": "Sklep Test",
             }
-            with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \\
-                 patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()):
+            with (
+                patch.object(awin, "OUT", output),
+                patch.dict(os.environ, env),
+                patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()),
+            ):
                 with self.assertRaises(RuntimeError):
                     awin.main()
             self.assertFalse(output.exists())
@@ -250,8 +259,11 @@ class AwinImporterTests(unittest.TestCase):
                 "AWIN_ALLOWED_IMAGE_HOSTS": "images.example",
                 "AWIN_FEED_ADVERTISER_NAMES": "Sklep Test",
             }
-            with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \
-                 patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()):
+            with (
+                patch.object(awin, "OUT", output),
+                patch.dict(os.environ, env),
+                patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()),
+            ):
                 self.assertEqual(awin.main(), 0)
 
             import json
@@ -311,8 +323,11 @@ class AwinImporterTests(unittest.TestCase):
                     "AWIN_ALLOWED_PRODUCT_HOSTS": "shop.example",
                     "AWIN_FEED_ADVERTISER_NAMES": "Sklep Test",
                 }
-                with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \
-                     patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()):
+            with (
+                patch.object(awin, "OUT", output),
+                patch.dict(os.environ, env),
+                patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()),
+            ):
                     self.assertEqual(awin.main(), 0)
                 payload = json.loads(output.read_text(encoding="utf-8"))
                 names = {item["name"] for item in payload["items"]}
@@ -351,8 +366,11 @@ class AwinImporterTests(unittest.TestCase):
                 "AWIN_ALLOWED_PRODUCT_HOSTS": "shop.example",
                 "AWIN_FEED_ADVERTISER_NAMES": "Sklep Test",
             }
-            with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \
-                 patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()):
+            with (
+                patch.object(awin, "OUT", output),
+                patch.dict(os.environ, env),
+                patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()),
+            ):
                 self.assertEqual(awin.main(), 0)
             payload = json.loads(output.read_text(encoding="utf-8"))
             self.assertEqual([item["merchant"] for item in payload["items"]], ["Sklep Test"])
@@ -386,8 +404,11 @@ class AwinImporterTests(unittest.TestCase):
             previous = Path.cwd()
             try:
                 os.chdir(directory)
-                with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \
-                     patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()):
+            with (
+                patch.object(awin, "OUT", output),
+                patch.dict(os.environ, env),
+                patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()),
+            ):
                     with self.assertRaises(RuntimeError):
                         awin.main()
                 self.assertFalse(output.exists())
