@@ -103,7 +103,7 @@ class AwinImporterTests(unittest.TestCase):
         )
         self.assertEqual(
             awin.allowed_advertiser_names("  "),
-            {"acer pl", "aliexpress pl"},
+            {"acer pl", "aliexpress pl", "samsung pl", "proshop - pl", "msi pl", "sony pl", "aerium pl"},
         )
 
     def test_feed_list_can_restrict_import_to_approved_advertiser_names(self):
