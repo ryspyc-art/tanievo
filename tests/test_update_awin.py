@@ -274,7 +274,7 @@ class AwinImporterTests(unittest.TestCase):
                 "AWIN_ALLOWED_PRODUCT_HOSTS": "shop.example",
                 "AWIN_FEED_ADVERTISER_NAMES": "Sklep Test",
             }
-            with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \\
+            with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \
                  patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()):
                 self.assertEqual(awin.main(), 0)
             payload = json.loads(output.read_text(encoding="utf-8"))
