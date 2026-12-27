@@ -249,9 +249,9 @@ class AwinImporterTests(unittest.TestCase):
         import json
 
         csv_data = (
-            "product_name,search_price,currency,aw_deep_link,merchant_name,aw_product_id\\n"
-            "Laptop spoza listy,999,PLN,https://shop.example/laptop,Obcy sklep,999\\n"
-            "Laptop zatwierdzony,1999,PLN,https://shop.example/approved,Sklep Test,123\\n"
+            "product_name,search_price,currency,aw_deep_link,merchant_name,aw_product_id\n"
+            "Laptop spoza listy,999,PLN,https://shop.example/laptop,Obcy sklep,999\n"
+            "Laptop zatwierdzony,1999,PLN,https://shop.example/approved,Sklep Test,123\n"
         )
 
         class FakeResponse:
