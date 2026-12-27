@@ -390,7 +390,7 @@ def main():
                     link_field_counts[field] = link_field_counts.get(field, 0) + 1
             name = first(row, "product_name", "productname", "name", "title")
             price_raw = first(row, "search_price", "price", "product_price", "rrp_price")
-            currency = first(row, "currency", "currency_code").upper()
+            currency = first(row, "currency", "currency_code", "price_currency", "search_price_currency", "price_currency_code").upper()
             raw_url = first(row, "aw_deep_link", "deep_link", "product_url", "producturl", "url")
             url = validated_https_url(raw_url, product_hosts)
             merchant = first(row, "merchant_name", "advertiser_name", "merchant", "advertiser") or feed_entry.get("advertiser", "")
