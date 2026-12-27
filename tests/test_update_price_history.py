@@ -11,6 +11,25 @@ import update_price_history as updater
 
 
 class PriceHistoryTests(unittest.TestCase):
+    def test_prunes_expired_history_to_make_room_for_new_products(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            catalog = root / "products.json"
+            history = root / "price-history.json"
+            now = datetime(2026, 11, 18, 12, tzinfo=timezone.utc)
+            fresh = {"id":"new-product","name":"Nowy produkt","price":299.0,"currency":"PLN",
+                     "updatedAt":"2026-11-18T10:00:00+00:00","merchant":"Sklep"}
+            catalog.write_text(json.dumps({"items":[fresh]}), encoding="utf-8")
+            history.write_text(json.dumps({"version":1,"products":{
+                "old-product":[{"date":"2026-08-01","price":100.0,"name":"Stary produkt"}]
+            }}), encoding="utf-8")
+            with patch.object(updater, "CATALOG", catalog), patch.object(updater, "HISTORY", history), \\
+                 patch.object(updater, "HISTORY_SHARDS", root / "empty-shards"), \\
+                 patch.object(updater, "MAX_TRACKED_PRODUCTS", 1):
+                self.assertEqual(updater.update_history(now), 1)
+            data = json.loads(history.read_text(encoding="utf-8"))
+            self.assertEqual(list(data["products"]), ["new-product"])
+
     def test_adds_only_fresh_verified_pln_prices_and_deduplicates_day(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
