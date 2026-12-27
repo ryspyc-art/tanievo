@@ -89,6 +89,16 @@ class AwinImporterTests(unittest.TestCase):
         self.assertEqual([feed["advertiser"] for feed in feeds], ["Acer PL", "AliExpress PL"])
         self.assertEqual(len(feeds), 2)
 
+    def test_empty_advertiser_allowlist_uses_electronics_default(self):
+        self.assertEqual(
+            awin.allowed_advertiser_names(""),
+            {"acer pl", "aliexpress pl"},
+        )
+        self.assertEqual(
+            awin.allowed_advertiser_names("  "),
+            {"acer pl", "aliexpress pl"},
+        )
+
     def test_feed_list_can_restrict_import_to_approved_advertiser_names(self):
         raw = (
             "Advertiser Name,Membership Status,Datafeed Format,Awin Feed ID,URL\\n"
