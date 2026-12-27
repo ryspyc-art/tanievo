@@ -346,11 +346,25 @@ def main():
 
         reader = csv_reader(raw)
         feed_added = 0
+        row_count = 0
+        currency_counts = {}
+        price_field_counts = {}
+        link_field_counts = {}
         for row in reader:
+            row_count += 1
+            row_keys = {str(key).strip().lower() for key in row if key}
+            currency_value = first(row, "currency", "currency_code").upper() or "(brak)"
+            currency_counts[currency_value] = currency_counts.get(currency_value, 0) + 1
+            for field in ("search_price", "price", "product_price", "rrp_price"):
+                if field in row_keys:
+                    price_field_counts[field] = price_field_counts.get(field, 0) + 1
+            for field in ("aw_deep_link", "deep_link", "product_url", "producturl", "url"):
+                if field in row_keys:
+                    link_field_counts[field] = link_field_counts.get(field, 0) + 1
             name = first(row, "product_name", "productname", "name", "title")
             price_raw = first(row, "search_price", "price", "product_price", "rrp_price")
             currency = first(row, "currency", "currency_code").upper()
-            raw_url = first(row, "aw_deep_link", "product_url", "producturl", "url")
+            raw_url = first(row, "aw_deep_link", "deep_link", "product_url", "producturl", "url")
             url = validated_https_url(raw_url, product_hosts)
             merchant = first(row, "merchant_name", "advertiser_name", "merchant", "advertiser") or feed_entry.get("advertiser", "")
             # Apply the same exact advertiser allowlist to single-feed and feed-list imports.
@@ -416,7 +430,12 @@ def main():
 
         if feed_added == 0:
             label = feed_entry.get("advertiser") or feed_entry.get("feed_id") or "feed"
-            print(f"Awin: feed {label} nie zawierał poprawnych produktów w PLN.")
+            print(
+                f"Awin: feed {label} — 0/{row_count} ofert przyjętych; "
+                f"waluty: {json.dumps(currency_counts, ensure_ascii=False, sort_keys=True)}; "
+                f"kolumny cen: {json.dumps(price_field_counts, ensure_ascii=False, sort_keys=True)}; "
+                f"kolumny linków: {json.dumps(link_field_counts, ensure_ascii=False, sort_keys=True)}."
+            )
 
     if not added and not existing:
         print("Żaden feed Awin nie dostarczył poprawnych ofert; przywracam ostatni katalog.", file=sys.stderr)
