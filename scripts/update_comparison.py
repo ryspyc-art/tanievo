@@ -60,29 +60,38 @@ def parse_checked_at(value):
         return None
 
 
-def identity_for(item):
+def identity_keys(item):
+    """Return all strong identifiers so EAN and MPN-only feeds can cross-match."""
+    keys = []
     ean = normalize_ean(item.get("ean") or item.get("gtin"))
     if ean:
-        return "ean:" + ean, ean
+        keys.append("ean:" + ean)
     brand = normalize_code(item.get("brand") or item.get("manufacturer"))
     model = normalize_code(item.get("modelCode") or item.get("mpn"))
     if brand and model:
-        return "model:" + brand + ":" + model, ""
-    return "", ""
+        keys.append("model:" + brand + ":" + model)
+    return keys
+
+
+def identity_for(item):
+    """Compatibility helper: prefer EAN, then exact brand + model."""
+    keys = identity_keys(item)
+    ean = normalize_ean(item.get("ean") or item.get("gtin"))
+    return (keys[0] if keys else "", ean)
 
 
 def build_comparisons(items, existing, hosts=None, now=None):
     now = now or datetime.now(timezone.utc)
     hosts = hosts or allowed_product_hosts()
-    grouped = {}
+    records = []
     for item in items if isinstance(items, list) else []:
         if not isinstance(item, dict):
             continue
         # Ceneo's LowestPrice is an aggregate minimum, not a merchant's own offer.
         if str(item.get("source") or "").casefold() == "ceneo":
             continue
-        identity, ean = identity_for(item)
-        if not identity:
+        keys = identity_keys(item)
+        if not keys:
             continue
         checked = parse_checked_at(item.get("updatedAt") or item.get("priceCheckedAt"))
         if checked is None or checked > now or now - checked > MAX_AGE:
@@ -95,48 +104,96 @@ def build_comparisons(items, existing, hosts=None, now=None):
         merchant = str(item.get("merchant") or item.get("store") or "").strip()
         if price <= 0 or not url or not merchant:
             continue
-        group = grouped.setdefault(identity, {
-            "identity": identity, "ean": ean, "items": [], "seen_merchants": set()
+        records.append({
+            "item": item, "keys": keys,
+            "ean": normalize_ean(item.get("ean") or item.get("gtin")),
+            "price": price, "url": url, "checked": checked, "merchant": merchant,
         })
-        merchant_key = merchant.casefold()
-        if merchant_key in group["seen_merchants"]:
-            continue
-        group["seen_merchants"].add(merchant_key)
-        group["items"].append((item, price, url, checked, merchant))
+
+    # Union records sharing a strong identifier. Conflicting non-empty EANs
+    # are never merged, even if a feed reuses a model code incorrectly.
+    parents = list(range(len(records)))
+    group_eans = [{r["ean"]} if r["ean"] else set() for r in records]
+
+    def find(index):
+        while parents[index] != index:
+            parents[index] = parents[parents[index]]
+            index = parents[index]
+        return index
+
+    def union(left, right):
+        left_root, right_root = find(left), find(right)
+        if left_root == right_root:
+            return
+        combined = group_eans[left_root] | group_eans[right_root]
+        if len(combined) > 1:
+            return
+        parents[right_root] = left_root
+        group_eans[left_root] = combined
+
+    owners = {}
+    for index, record in enumerate(records):
+        for key in record["keys"]:
+            for previous in owners.get(key, []):
+                union(index, previous)
+            owners.setdefault(key, []).append(index)
+
+    grouped = {}
+    for index, record in enumerate(records):
+        root = find(index)
+        grouped.setdefault(root, []).append(record)
 
     generated = []
-    for identity, group in grouped.items():
-        offers = group["items"]
+    for group_records in grouped.values():
+        # Keep one offer per merchant; feed duplicates must not inflate a comparison.
+        unique = {}
+        for record in group_records:
+            merchant_key = record["merchant"].casefold()
+            if merchant_key not in unique or record["price"] < unique[merchant_key]["price"]:
+                unique[merchant_key] = record
+        offers = list(unique.values())
         if len(offers) < 2:
             continue
-        offers.sort(key=lambda row: row[1])
-        first = offers[0][0]
-        brand = str(first.get("brand") or first.get("manufacturer") or "").strip()
-        model_code = str(first.get("modelCode") or first.get("mpn") or "").strip()
-        product_name = str(first.get("name") or "").strip()
+        offers.sort(key=lambda row: row["price"])
+        first_record = offers[0]
+        first = first_record["item"]
+        brand = next((str(r["item"].get("brand") or r["item"].get("manufacturer") or "").strip()
+                      for r in offers if r["item"].get("brand") or r["item"].get("manufacturer")), "")
+        model_code = next((str(r["item"].get("modelCode") or r["item"].get("mpn") or "").strip()
+                           for r in offers if r["item"].get("modelCode") or r["item"].get("mpn")), "")
+        product_name = str(first.get("name") or next(
+            (r["item"].get("name") for r in offers if r["item"].get("name")), ""
+        )).strip()
         if not product_name:
             continue
-        product_id = "feed-" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:16]
+        eans = {r["ean"] for r in offers if r["ean"]}
+        ean = next(iter(eans)) if eans else ""
+        preferred_identity = ("ean:" + ean) if ean else next(
+            (key for r in offers for key in r["keys"] if key.startswith("model:")), ""
+        )
+        if not preferred_identity:
+            continue
+        product_id = "feed-" + hashlib.sha256(preferred_identity.encode("utf-8")).hexdigest()[:16]
         generated.append({
             "id": product_id,
             "name": product_name,
             "manufacturer": brand or "Nieustalony producent",
             "modelCode": model_code or "Identyfikacja po EAN",
-            "ean": group["ean"] or str(first.get("ean") or ""),
+            "ean": ean,
             "variant": str(first.get("variant") or ""),
             "offers": [{
-                "store": merchant,
-                "price": round(price, 2),
+                "store": record["merchant"],
+                "price": round(record["price"], 2),
                 "shipping": None,
-                "availability": str(item.get("availability") or "Sprawdź u sprzedawcy"),
+                "availability": str(record["item"].get("availability") or "Sprawdź u sprzedawcy"),
                 "condition": "Stan produktu potwierdź u sprzedawcy",
-                "url": url,
-                "sourceUrl": url,
-                "checkedAt": checked.isoformat(),
+                "url": record["url"],
+                "sourceUrl": record["url"],
+                "checkedAt": record["checked"].isoformat(),
                 "shippingNote": "Koszt dostawy niepotwierdzony",
-                "affiliate": str(item.get("linkType") or "").lower() == "affiliate"
-                    or str(item.get("source") or "").lower() in {"awin", "ceneo"},
-            } for item, price, url, checked, merchant in offers],
+                "affiliate": str(record["item"].get("linkType") or "").lower() == "affiliate"
+                    or str(record["item"].get("source") or "").lower() in {"awin", "ceneo"},
+            } for record in offers],
         })
 
     # Keep manually curated comparison entries; replace only feed-generated entries.
@@ -151,7 +208,6 @@ def build_comparisons(items, existing, hosts=None, now=None):
         "allowedHosts": sorted(hosts),
         "products": curated + sorted(generated, key=lambda item: item["name"].casefold()),
     }
-
 
 def main():
     source = json.loads(PRODUCTS.read_text(encoding="utf-8"))
