@@ -150,8 +150,8 @@ class AwinImporterTests(unittest.TestCase):
         import json
 
         csv_data = (
-            "product_name,search_price,currency,aw_deep_link,merchant_name,aw_product_id,ean,mpn,brand_name,aw_image_url,merchant_image_url\\n"
-            "Laptop USD,100,USD,https://shop.example/laptop,Sklep Test,123,5901234123457,ABC-123,Marka Test,https://ae-pic-a1.aliexpress-media.com/product.jpg,https://ae-pic-a1.aliexpress-media.com/logo.jpg\\n"
+            "product_name,search_price,currency,aw_deep_link,merchant_name,aw_product_id,ean,mpn,brand_name,aw_image_url,merchant_image_url\n"
+            "Laptop USD,100,USD,https://shop.example/laptop,Sklep Test,123,5901234123457,ABC-123,Marka Test,https://ae-pic-a1.aliexpress-media.com/product.jpg,https://ae-pic-a1.aliexpress-media.com/logo.jpg\n"
         )
 
         class FakeResponse:
@@ -193,8 +193,8 @@ class AwinImporterTests(unittest.TestCase):
         import json
 
         csv_data = (
-            "product_name,search_price,currency,deep_link,merchant_name,product_id\\n"
-            "Produkt bez waluty,100,XYZ,https://shop.example/item,Sklep Test,123\\n"
+            "product_name,search_price,currency,deep_link,merchant_name,product_id\n"
+            "Produkt bez waluty,100,XYZ,https://shop.example/item,Sklep Test,123\n"
         )
 
         class FakeResponse:
