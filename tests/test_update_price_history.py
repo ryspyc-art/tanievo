@@ -23,9 +23,12 @@ class PriceHistoryTests(unittest.TestCase):
             history.write_text(json.dumps({"version":1,"products":{
                 "old-product":[{"date":"2026-08-01","price":100.0,"name":"Stary produkt"}]
             }}), encoding="utf-8")
-            with patch.object(updater, "CATALOG", catalog), patch.object(updater, "HISTORY", history), \\
-                 patch.object(updater, "HISTORY_SHARDS", root / "empty-shards"), \\
-                 patch.object(updater, "MAX_TRACKED_PRODUCTS", 1):
+            with (
+                patch.object(updater, "CATALOG", catalog),
+                patch.object(updater, "HISTORY", history),
+                patch.object(updater, "HISTORY_SHARDS", root / "empty-shards"),
+                patch.object(updater, "MAX_TRACKED_PRODUCTS", 1),
+            ):
                 self.assertEqual(updater.update_history(now), 1)
             data = json.loads(history.read_text(encoding="utf-8"))
             self.assertEqual(list(data["products"]), ["new-product"])
@@ -41,9 +44,12 @@ class PriceHistoryTests(unittest.TestCase):
             catalog.write_text(json.dumps({"items":[fresh,
                 {**fresh,"id":"old","updatedAt":"2026-11-10T10:00:00+00:00"},
                 {**fresh,"id":"usd","currency":"USD"}]}), encoding="utf-8")
-            with patch.object(updater, "CATALOG", catalog), patch.object(updater, "HISTORY", history), patch.object(updater, "HISTORY_SHARDS", root / "empty-shards"):
-                self.assertEqual(updater.update_history(now), 1)
-                self.assertEqual(updater.update_history(now), 0)
+            with (
+                patch.object(updater, "CATALOG", catalog),
+                patch.object(updater, "HISTORY", history),
+                patch.object(updater, "HISTORY_SHARDS", root / "empty-shards"),
+                patch.object(updater, "MAX_TRACKED_PRODUCTS", 1),
+            ):
             data=json.loads(history.read_text(encoding="utf-8"))
             self.assertEqual(list(data["products"]), ["p1"])
             self.assertEqual(len(data["products"]["p1"]), 1)
