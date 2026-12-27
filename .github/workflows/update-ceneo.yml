@@ -39,7 +39,8 @@ jobs:
           AWIN_FEED_LIST_URL: ${{ secrets.AWIN_FEED_LIST_URL }}
           AWIN_FEED_URL: ${{ secrets.AWIN_FEED_URL }}
           AWIN_FEED_ALLOWED_HOSTS: productdata.awin.com
-          AWIN_FEED_ADVERTISER_NAMES: ${{ vars.AWIN_FEED_ADVERTISER_NAMES }}
+          # Add approved technology partners without discarding existing repository allowlist entries.
+          AWIN_FEED_ADVERTISER_NAMES: ${{ vars.AWIN_FEED_ADVERTISER_NAMES }},Samsung PL,Proshop - PL,MSI PL,Sony PL,Aerium PL
           AWIN_ALLOWED_PRODUCT_HOSTS: ${{ vars.AWIN_ALLOWED_PRODUCT_HOSTS }}
           AWIN_ALLOWED_IMAGE_HOSTS: ${{ vars.AWIN_ALLOWED_IMAGE_HOSTS }}
         run: python3 scripts/update_awin.py
