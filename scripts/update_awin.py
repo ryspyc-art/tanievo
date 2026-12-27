@@ -312,6 +312,9 @@ def main():
                         updated = updated.replace(tzinfo=timezone.utc)
                     if updated >= cutoff:
                         if item.get("source") == "Awin":
+                            existing_merchant = str(item.get("merchant") or "").strip()
+                            if existing_merchant.casefold() not in allowed_advertisers:
+                                continue
                             if is_non_product_offer(item.get("name"), item.get("category")):
                                 continue
                             safe_existing_url = validated_https_url(item.get("productUrl", ""), product_hosts)
@@ -350,6 +353,9 @@ def main():
             raw_url = first(row, "aw_deep_link", "product_url", "producturl", "url")
             url = validated_https_url(raw_url, product_hosts)
             merchant = first(row, "merchant_name", "advertiser_name", "merchant", "advertiser") or feed_entry.get("advertiser", "")
+            # Apply the same exact advertiser allowlist to single-feed and feed-list imports.
+            if not merchant or merchant.casefold() not in allowed_advertisers:
+                continue
             raw_image = first(row, "merchant_image_url", "image_url", "image", "aw_image_url")
             if raw_image:
                 image_source_count += 1
