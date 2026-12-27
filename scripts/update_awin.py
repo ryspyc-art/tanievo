@@ -138,12 +138,12 @@ def validated_image_url(value, hosts):
     safe_url = validated_https_url(value, hosts)
     if not safe_url:
         return ""
-    path = urllib.parse.urlsplit(safe_url).path.casefold()
+    normalized_url = urllib.parse.unquote(safe_url).casefold()
     placeholder_markers = (
         "productno_selection", "no_selection", "no-image", "no_image",
         "placeholder", "default-image", "default_image",
     )
-    return "" if any(marker in path for marker in placeholder_markers) else safe_url
+    return "" if any(marker in normalized_url for marker in placeholder_markers) else safe_url
 
 
 class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -390,7 +390,7 @@ def main():
                     link_field_counts[field] = link_field_counts.get(field, 0) + 1
             name = first(row, "product_name", "productname", "name", "title")
             price_raw = first(row, "search_price", "price", "product_price", "rrp_price")
-            currency = first(row, "currency", "currency_code").upper()
+            currency = first(row, "currency", "currency_code", "price_currency", "search_price_currency", "price_currency_code").upper()
             raw_url = first(row, "aw_deep_link", "deep_link", "product_url", "producturl", "url")
             url = validated_https_url(raw_url, product_hosts)
             merchant = first(row, "merchant_name", "advertiser_name", "merchant", "advertiser") or feed_entry.get("advertiser", "")
