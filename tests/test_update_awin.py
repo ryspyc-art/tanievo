@@ -171,6 +171,7 @@ class AwinImporterTests(unittest.TestCase):
                 "AWIN_FEED_ALLOWED_HOSTS": "feed.example",
                 "AWIN_ALLOWED_PRODUCT_HOSTS": "shop.example",
                 "AWIN_ALLOWED_IMAGE_HOSTS": "images.example",
+                "AWIN_FEED_ADVERTISER_NAMES": "Sklep Test",
             }
             with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \
                  patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()):
@@ -217,7 +218,7 @@ class AwinImporterTests(unittest.TestCase):
                 {"id": "legacy-service", "name": "4 lata serwisu gwarancyjnego", "category": "Akcesoria komputerowe",
                  "source": "Awin", "updatedAt": now, "productUrl": "https://shop.example/service"},
                 {"id": "keep-product", "name": "Acer Nitro Myszka Gamingowa II", "category": "Akcesoria komputerowe",
-                 "source": "Awin", "updatedAt": now, "productUrl": "https://shop.example/mouse"},
+                 "merchant": "Sklep Test", "source": "Awin", "updatedAt": now, "productUrl": "https://shop.example/mouse"},
             ]
             (catalog / "products-000.json").write_text(json.dumps({"items": items}), encoding="utf-8")
             (catalog / "manifest.json").write_text(
@@ -231,6 +232,7 @@ class AwinImporterTests(unittest.TestCase):
                     "AWIN_FEED_URL": "https://feed.example/catalog.csv",
                     "AWIN_FEED_ALLOWED_HOSTS": "feed.example",
                     "AWIN_ALLOWED_PRODUCT_HOSTS": "shop.example",
+                    "AWIN_FEED_ADVERTISER_NAMES": "Sklep Test",
                 }
                 with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \
                      patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()):
@@ -242,6 +244,42 @@ class AwinImporterTests(unittest.TestCase):
                 self.assertFalse(any("gwarancyjnego" in name for name in names))
             finally:
                 os.chdir(previous)
+
+    def test_single_feed_cannot_bypass_advertiser_allowlist(self):
+        import json
+
+        csv_data = (
+            "product_name,search_price,currency,aw_deep_link,merchant_name,aw_product_id\n"
+            "Laptop spoza listy,999,PLN,https://shop.example/laptop,Obcy sklep,999\n"
+            "Laptop zatwierdzony,1999,PLN,https://shop.example/approved,Sklep Test,123\n"
+        )
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self, *args):
+                return csv_data.encode("utf-8")
+
+        class FakeOpener:
+            def open(self, request, timeout):
+                return FakeResponse()
+
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "products.json"
+            env = {
+                "AWIN_FEED_URL": "https://feed.example/catalog.csv",
+                "AWIN_FEED_ALLOWED_HOSTS": "feed.example",
+                "AWIN_ALLOWED_PRODUCT_HOSTS": "shop.example",
+                "AWIN_FEED_ADVERTISER_NAMES": "Sklep Test",
+            }
+            with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \
+                 patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()):
+                self.assertEqual(awin.main(), 0)
+            payload = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual([item["merchant"] for item in payload["items"]], ["Sklep Test"])
+            self.assertEqual([item["name"] for item in payload["items"]], ["Laptop zatwierdzony"])
 
     def test_product_link_from_unapproved_host_is_skipped(self):
         csv_data = (
