@@ -197,7 +197,9 @@ def csv_reader(raw):
 
 def allowed_advertiser_names(value):
     """Return a safe default advertiser allowlist when no repository variable is set."""
-    configured = str(value or "").strip() or "Acer PL,AliExpress PL"
+    configured = str(value or "").strip() or (
+        "Acer PL,AliExpress PL,Samsung PL,Proshop - PL,MSI PL,Sony PL,Aerium PL"
+    )
     return {name.strip().casefold() for name in configured.split(",") if name.strip()}
 
 

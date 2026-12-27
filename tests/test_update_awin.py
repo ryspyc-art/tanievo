@@ -80,23 +80,30 @@ class AwinImporterTests(unittest.TestCase):
             "Advertiser Name,Membership Status,Datafeed Format,Awin Feed ID,URL\n"
             "Acer PL,active,Awin,1,https://productdata.awin.com/feed/acer.csv\n"
             "AliExpress PL,active,Awin,2,https://productdata.awin.com/feed/aliexpress.csv\n"
-            "MSI PL,pending,Awin,3,https://productdata.awin.com/feed/msi.csv\n"
-            "Google Shop,active,Google,4,https://productdata.awin.com/feed/google.csv\n"
-            "Evil Shop,active,Awin,5,https://evil.example/feed.csv\n"
+            "Samsung PL,active,Awin,3,https://productdata.awin.com/feed/samsung.csv\n"
+            "Proshop - PL,active,Awin,4,https://productdata.awin.com/feed/proshop.csv\n"
+            "Sony PL,active,Awin,5,https://productdata.awin.com/feed/sony.csv\n"
+            "Aerium PL,active,Awin,6,https://productdata.awin.com/feed/aerium.csv\n"
+            "MSI PL,pending,Awin,7,https://productdata.awin.com/feed/msi.csv\n"
+            "Google Shop,active,Google,8,https://productdata.awin.com/feed/google.csv\n"
+            "Evil Shop,active,Awin,9,https://evil.example/feed.csv\n"
             "Acer PL,active,Awin,1,https://productdata.awin.com/feed/acer.csv\n"
         ).encode("utf-8")
         feeds = awin.parse_feed_list(raw)
-        self.assertEqual([feed["advertiser"] for feed in feeds], ["Acer PL", "AliExpress PL"])
-        self.assertEqual(len(feeds), 2)
+        self.assertEqual(
+            [feed["advertiser"] for feed in feeds],
+            ["Acer PL", "AliExpress PL", "Samsung PL", "Proshop - PL", "Sony PL", "Aerium PL"],
+        )
+        self.assertEqual(len(feeds), 6)
 
     def test_empty_advertiser_allowlist_uses_electronics_default(self):
         self.assertEqual(
             awin.allowed_advertiser_names(""),
-            {"acer pl", "aliexpress pl"},
+            {"acer pl", "aliexpress pl", "samsung pl", "proshop - pl", "msi pl", "sony pl", "aerium pl"},
         )
         self.assertEqual(
             awin.allowed_advertiser_names("  "),
-            {"acer pl", "aliexpress pl"},
+            {"acer pl", "aliexpress pl", "samsung pl", "proshop - pl", "msi pl", "sony pl", "aerium pl"},
         )
 
     def test_feed_list_can_restrict_import_to_approved_advertiser_names(self):
