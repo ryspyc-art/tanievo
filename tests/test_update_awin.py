@@ -157,7 +157,7 @@ class AwinImporterTests(unittest.TestCase):
         import json
 
         csv_data = (
-            "product_name,search_price,currency,aw_deep_link,merchant_name,aw_product_id,ean,mpn,brand_name,aw_image_url,merchant_image_url\n"
+            "product_name,search_price,search_price_currency,aw_deep_link,merchant_name,aw_product_id,ean,mpn,brand_name,aw_image_url,merchant_image_url\n"
             "Laptop USD,100,USD,https://shop.example/laptop,Sklep Test,123,5901234123457,ABC-123,Marka Test,https://images2.productserve.com/product.jpg,https://images2.productserve.com/logo.jpg\n"
         )
 
