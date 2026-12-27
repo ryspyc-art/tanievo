@@ -191,6 +191,8 @@ class AwinImporterTests(unittest.TestCase):
             self.assertEqual(item["modelCode"], "ABC-123")
 
     def test_unknown_currency_is_not_mistaken_for_pln(self):
+        import json
+
         csv_data = (
             "product_name,search_price,currency,deep_link,merchant_name,product_id\n"
             "Produkt bez waluty,100,XYZ,https://shop.example/item,Sklep Test,123\n"
