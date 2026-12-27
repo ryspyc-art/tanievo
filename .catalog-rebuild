@@ -8,7 +8,7 @@ Regenerate product-level search postings for precise global search.
 Build compact exact-token search index in two-character partitions.
 Rebuild compact exact-token index after partition writer fix.
 Publish the verified compact search index after all unit tests pass.
-Rebuild compact search index with multiword phrase postings.
+Rebuild compact exact-token index with multiword phrase postings.
 Split the global search index into 16 token-hash buckets to reduce mobile downloads.
 Refresh catalog after Awin taxonomy and comparison-source validation fixes.
 Refresh catalog to purge legacy warranty/service SKUs from published shards.
@@ -21,3 +21,5 @@ Importer refresh after FX conversion, EAN/MPN matching, and partner image-host v
 Re-import partner offers after enabling Awin product CDN and pruning expired price history.
 
 Refresh Awin feed after expanding the approved technology merchant allowlist.
+
+Re-import after currency alias support and decoded placeholder-image validation.
