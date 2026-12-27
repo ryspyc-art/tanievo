@@ -56,6 +56,25 @@ class AwinImporterTests(unittest.TestCase):
         self.assertEqual(awin.validated_https_url("http://feed.example/catalog.csv", hosts), "")
         self.assertEqual(awin.validated_https_url("https://feed.example:8443/catalog.csv", hosts), "")
 
+    def test_image_validator_rejects_generic_placeholders(self):
+        hosts = {"images.example"}
+        self.assertEqual(
+            awin.validated_image_url("https://images.example/media/productno_selection", hosts),
+            "",
+        )
+        self.assertEqual(
+            awin.validated_image_url("https://images.example/img/placeholder.png", hosts),
+            "",
+        )
+        self.assertEqual(
+            awin.validated_image_url("https://images.example/img/product-123.png", hosts),
+            "https://images.example/img/product-123.png",
+        )
+        self.assertEqual(
+            awin.validated_image_url("https://evil.example/img/product-123.png", hosts),
+            "",
+        )
+
     def test_parse_feed_list_keeps_only_active_standard_feeds(self):
         raw = (
             "Advertiser Name,Membership Status,Datafeed Format,Awin Feed ID,URL\n"

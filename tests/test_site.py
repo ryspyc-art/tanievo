@@ -215,6 +215,13 @@ class SiteIntegrityTests(unittest.TestCase):
         self.assertIn("polityka-prywatnosci.html", self.html)
         self.assertTrue((ROOT / "polityka-prywatnosci.html").is_file())
 
+    def test_privacy_policy_lists_all_networks_measured_by_goatcounter(self):
+        privacy = (ROOT / "polityka-prywatnosci.html").read_text(encoding="utf-8")
+        for network in ("Awin", "webePartners", "TMlead", "Amazon PartnerNet", "Ceneo"):
+            with self.subTest(network=network):
+                self.assertIn(network, privacy)
+        self.assertIn("bez identyfikatora sesji", privacy)
+
     def test_all_public_pages_have_content_security_policy(self):
         pages = sorted(path.name for path in ROOT.glob("*.html"))
         for filename in pages:

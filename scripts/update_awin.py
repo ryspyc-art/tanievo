@@ -133,6 +133,18 @@ def validated_https_url(value, hosts):
     except (TypeError, ValueError, UnicodeError):
         return ""
 
+def validated_image_url(value, hosts):
+    """Reject known generic feed placeholders while retaining the HTTPS host allowlist."""
+    safe_url = validated_https_url(value, hosts)
+    if not safe_url:
+        return ""
+    path = urllib.parse.urlsplit(safe_url).path.casefold()
+    placeholder_markers = (
+        "productno_selection", "no_selection", "no-image", "no_image",
+        "placeholder", "default-image", "default_image",
+    )
+    return "" if any(marker in path for marker in placeholder_markers) else safe_url
+
 
 class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
     """Reject redirects so an approved feed host cannot redirect to an untrusted host."""
@@ -290,7 +302,7 @@ def main():
                             if not safe_existing_url:
                                 continue
                             item["productUrl"] = safe_existing_url
-                            item["image"] = validated_https_url(item.get("image", ""), image_hosts) if image_hosts else ""
+                            item["image"] = validated_image_url(item.get("image", ""), image_hosts) if image_hosts else ""
                         existing[str(item.get("id"))] = item
                 except (TypeError, ValueError):
                     continue
@@ -331,7 +343,7 @@ def main():
                     image_host = ""
                 if image_host:
                     image_host_counts[image_host] = image_host_counts.get(image_host, 0) + 1
-            image = validated_https_url(raw_image, image_hosts) if image_hosts else ""
+            image = validated_image_url(raw_image, image_hosts) if image_hosts else ""
             if image:
                 image_accepted_count += 1
             category_raw = first(row, "merchant_category", "category_name", "category", "category_name_path")
