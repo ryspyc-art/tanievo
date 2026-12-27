@@ -151,7 +151,7 @@ class AwinImporterTests(unittest.TestCase):
 
         csv_data = (
             "product_name,search_price,currency,aw_deep_link,merchant_name,aw_product_id,ean,mpn,brand_name,aw_image_url,merchant_image_url\\n"
-            "Laptop USD,100,USD,https://shop.example/laptop,Sklep Test,123,5901234123457,ABC-123,Marka Test,https://images.example/product.jpg,https://images.example/logo.jpg\\n"
+            "Laptop USD,100,USD,https://shop.example/laptop,Sklep Test,123,5901234123457,ABC-123,Marka Test,https://ae-pic-a1.aliexpress-media.com/product.jpg,https://ae-pic-a1.aliexpress-media.com/logo.jpg\\n"
         )
 
         class FakeResponse:
@@ -172,7 +172,7 @@ class AwinImporterTests(unittest.TestCase):
                 "AWIN_FEED_URL": "https://feed.example/catalog.csv",
                 "AWIN_FEED_ALLOWED_HOSTS": "feed.example",
                 "AWIN_ALLOWED_PRODUCT_HOSTS": "shop.example",
-                "AWIN_ALLOWED_IMAGE_HOSTS": "images.example",
+                "AWIN_ALLOWED_IMAGE_HOSTS": "",
                 "AWIN_FEED_ADVERTISER_NAMES": "Sklep Test",
             }
             with patch.object(awin, "OUT", output), patch.dict(os.environ, env), \\
@@ -186,7 +186,7 @@ class AwinImporterTests(unittest.TestCase):
             self.assertEqual(item["originalPrice"], 100.0)
             self.assertEqual(item["originalCurrency"], "USD")
             self.assertEqual(item["fxDate"], "2026-12-27")
-            self.assertEqual(item["image"], "https://images.example/product.jpg")
+            self.assertEqual(item["image"], "https://ae-pic-a1.aliexpress-media.com/product.jpg")
             self.assertEqual(item["modelCode"], "ABC-123")
 
     def test_unknown_currency_is_not_mistaken_for_pln(self):
