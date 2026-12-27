@@ -193,8 +193,9 @@ def csv_reader(raw):
     return csv.DictReader(io.StringIO(text), dialect=dialect)
 
 
-def parse_feed_list(raw):
-    """Parse Awin's publisher feed-list CSV; only standard Awin CSV feeds are imported."""
+def parse_feed_list(raw, allowed_advertisers=None):
+    """Parse active standard Awin CSV feeds, optionally restricting advertiser names."""
+
     entries = []
     seen = set()
     for row in csv_reader(raw):
@@ -204,13 +205,16 @@ def parse_feed_list(raw):
         feed_format = first(row, "datafeed format", "format").casefold()
         if feed_format and feed_format not in {"awin", "legacy"}:
             continue
+        advertiser = first(row, "advertiser name", "advertiser", "merchant name")
+        if allowed_advertisers and advertiser.casefold() not in allowed_advertisers:
+            continue
         url = validated_https_url(first(row, "url", "feed_url", "download_url"), PRODUCT_FEED_HOSTS)
         if not url or url in seen:
             continue
         seen.add(url)
         entries.append({
             "url": url,
-            "advertiser": first(row, "advertiser name", "advertiser", "merchant name"),
+            "advertiser": advertiser,
             "feed_id": first(row, "awin feed id", "feed id", "id"),
         })
         if len(entries) >= MAX_FEEDS:
@@ -256,13 +260,24 @@ def main():
     if not product_hosts:
         raise RuntimeError("Brak AWIN_ALLOWED_PRODUCT_HOSTS — import produktów jest zablokowany.")
 
+    # Keep the publisher's stated electronics/technology focus by default.
+    # The repository variable can explicitly extend this exact-name allowlist.
+    configured_advertisers = os.environ.get(
+        "AWIN_FEED_ADVERTISER_NAMES", "Acer PL,AliExpress PL"
+    )
+    allowed_advertisers = {
+        name.strip().casefold()
+        for name in configured_advertisers.split(",")
+        if name.strip()
+    }
+
     feed_entries = []
     if feed_list_url:
         safe_list_url = validated_https_url(feed_list_url, FEED_LIST_HOSTS)
         if not safe_list_url:
             raise RuntimeError("Adres listy feedów Awin nie przeszedł walidacji HTTPS.")
         try:
-            feed_entries = parse_feed_list(fetch_feed(safe_list_url))
+            feed_entries = parse_feed_list(fetch_feed(safe_list_url), allowed_advertisers)
         except Exception as exc:
             print(f"OSTRZEŻENIE: Lista feedów Awin niedostępna ({type(exc).__name__}).", file=sys.stderr)
         if not feed_entries:
