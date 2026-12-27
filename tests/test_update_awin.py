@@ -219,9 +219,9 @@ class AwinImporterTests(unittest.TestCase):
             with patch.object(awin, "OUT", output):
                 with patch.dict(os.environ, env):
                     with patch.object(awin.urllib.request, "build_opener", return_value=FakeOpener()):
-                        with self.assertRaises(RuntimeError):
-                            awin.main()
-            self.assertFalse(output.exists())
+                        self.assertEqual(awin.main(), 0)
+            payload = json.loads(output.read_text(encoding="utf-8"))
+            self.assertFalse(any(item.get("name") == "Produkt bez waluty" for item in payload.get("items", [])))
 
     def test_imports_valid_pln_feed_and_writes_catalog(self):
         csv_data = (
