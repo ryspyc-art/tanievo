@@ -193,6 +193,12 @@ def csv_reader(raw):
     return csv.DictReader(io.StringIO(text), dialect=dialect)
 
 
+def allowed_advertiser_names(value):
+    """Return a safe default advertiser allowlist when no repository variable is set."""
+    configured = str(value or "").strip() or "Acer PL,AliExpress PL"
+    return {name.strip().casefold() for name in configured.split(",") if name.strip()}
+
+
 def parse_feed_list(raw, allowed_advertisers=None):
     """Parse active standard Awin CSV feeds, optionally restricting advertiser names."""
 
@@ -262,14 +268,9 @@ def main():
 
     # Keep the publisher's stated electronics/technology focus by default.
     # The repository variable can explicitly extend this exact-name allowlist.
-    configured_advertisers = os.environ.get(
-        "AWIN_FEED_ADVERTISER_NAMES", "Acer PL,AliExpress PL"
+    allowed_advertisers = allowed_advertiser_names(
+        os.environ.get("AWIN_FEED_ADVERTISER_NAMES", "")
     )
-    allowed_advertisers = {
-        name.strip().casefold()
-        for name in configured_advertisers.split(",")
-        if name.strip()
-    }
 
     feed_entries = []
     if feed_list_url:
