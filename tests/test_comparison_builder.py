@@ -33,6 +33,25 @@ class ComparisonBuilderTests(unittest.TestCase):
         self.assertEqual(len(generated), 1)
         self.assertEqual([o["store"] for o in generated[0]["offers"]], ["Sklep B", "Sklep A"])
 
+    def test_model_only_offer_matches_same_product_with_ean(self):
+        items = [
+            self.offer("Sklep A", 1000),
+            self.offer("Sklep B", 950, ean="", gtin="", modelCode="ABC 123"),
+        ]
+        result = build_comparisons(items, {}, {"shop.example"}, self.now)
+        generated = [p for p in result["products"] if p["id"].startswith("feed-")]
+        self.assertEqual(len(generated), 1)
+        self.assertEqual({o["store"] for o in generated[0]["offers"]}, {"Sklep A", "Sklep B"})
+        self.assertEqual(generated[0]["ean"], "5901234123457")
+
+    def test_conflicting_eans_are_not_merged_by_reused_model_code(self):
+        items = [
+            self.offer("Sklep A", 1000, ean="5901234123457"),
+            self.offer("Sklep B", 950, ean="5901234123464"),
+        ]
+        result = build_comparisons(items, {}, {"shop.example"}, self.now)
+        self.assertFalse(any(p["id"].startswith("feed-") for p in result["products"]))
+
     def test_stale_future_invalid_price_and_untrusted_url_are_excluded(self):
         items = [
             self.offer("Fresh A", 100),
